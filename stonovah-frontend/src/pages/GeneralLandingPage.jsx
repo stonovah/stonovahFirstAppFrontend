@@ -1,9 +1,13 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   FiVideo, FiMusic, FiUsers, FiGlobe, FiBookOpen, FiCalendar, FiCompass, FiArrowRight,
 } from 'react-icons/fi';
 import Navbar from '../components/Navbar/Navbar';
+import { WorkCard } from '../components/portfolio/RecentWork';
+import { publishingApi } from '../api/publishing';
+import { apiErrorMessage } from '../api/apiClient';
+import { usePublicEvents, usePastEvents, fmtShort, naira } from './public/publicLive';
 
 const arms = [
   { code: '01 / PROD', title: 'Production', icon: FiVideo, tag: 'Studio spec / record', desc: 'High-end audio/visual execution, commercial direction, multi-cam broadcast rigging, and mastering crafted for global theatrical and streaming release.', link: '/production' },
@@ -15,18 +19,36 @@ const arms = [
   { code: '07 / EDU', title: 'Learning', icon: FiCompass, tag: 'Academy & training', desc: 'Technical masterclasses in broadcast engineering, stage design, music business, and media logistics led by industry veterans.', link: '#' },
 ];
 
-const releases = [
-  { badge: 'Livestream / Broadcast', title: 'Stonovah Global Soundstage 2025', desc: 'The master gateway for independent artists to showcase, connect, and stream live 4K broadcasts to over 42 countries, completely uncompressed.', tag: 'Watch live stream & preview', image: 'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=800&q=80' },
-  { badge: 'Publishing / Essence', title: 'The Architecture of Sound & Story', desc: 'A definitive manuscript on sonic branding, sound design systems, and modern royalty tracking across decentralized media channels.', tag: 'Explore publishing catalog', image: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=800&q=80' },
-  { badge: 'Academy / Broadcast', title: 'Executive Creative Direction Masterclass', desc: 'Advanced curriculum in live broadcast management, spatial audio engineering, and IP syndication taught by industry leaders.', tag: 'Explore studio courses', image: 'https://images.unsplash.com/photo-1475721027785-f74eccf877e2?auto=format&fit=crop&w=800&q=80' },
-];
+const loadFeatured = () => publishingApi.featured();
+const loadPublishingConfig = () => publishingApi.config();
 
-const metrics = [
-  { label: 'Global footprint', value: '42+ Active', sub: 'Territories worldwide' },
-  { label: 'Master catalog', value: '180K+ Titles', sub: 'Monetized globally' },
-  { label: 'Distribution', value: '14.8M Direct', sub: 'Pushed streaming listeners' },
-  { label: 'Broadcast pipeline', value: '4K UHD HDR', sub: 'Uncompressed feed' },
-];
+function useApiLoad(fn) {
+  const [state, set] = useState({ data: null, error: '', loading: true });
+  useEffect(() => {
+    let live = true;
+    fn()
+      .then((d) => live && set({ data: d, error: '', loading: false }))
+      .catch((e) => live && set({ data: null, error: apiErrorMessage(e), loading: false }));
+    return () => { live = false; };
+  }, [fn]);
+  return state;
+}
+
+const textField = (value) => (typeof value === 'string' && value.trim() ? value : '');
+const bookTitle = (b) => textField(b?.title);
+const bookSubtitle = (b) => textField(b?.subtitle);
+const bookCover = (b) => textField(b?.coverUrl);
+const bookAuthor = (b) => textField(b?.authorName);
+const bookGenre = (b) => textField(b?.genre);
+const bookBadge = (b) => textField(b?.badge);
+const bookPrice = (b) => {
+  const value = b?.priceKobo;
+  return value === null || value === undefined || value === '' ? '' : naira(value);
+};
+const numericLabel = (value) => {
+  const n = Number(value);
+  return (typeof value === 'number' || typeof value === 'string') && value !== '' && Number.isFinite(n) ? n.toLocaleString() : '';
+};
 
 const mono = 'font-mono text-[10px] font-bold uppercase tracking-[0.18em]';
 
@@ -48,9 +70,135 @@ const DarkBtn = ({ href, children }) => (
   </a>
 );
 
-export default function GeneralLandingPage() {
+const StateLine = ({ children, error = false }) => (
+  <p className={error ? 'font-mono text-xs font-bold text-red-400' : 'font-mono text-xs font-bold text-white/60'}>{children}</p>
+);
+
+const SectionHeading = ({ eyebrow, title, action }) => (
+  <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <div>
+      <Eyebrow>{eyebrow}</Eyebrow>
+      <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">{title}</h2>
+    </div>
+    {action}
+  </div>
+);
+
+function LiveNowSection({ state, events }) {
+  if (state.loading) return <StateLine>Loading live events…</StateLine>;
+  if (state.error) return <StateLine error>{state.error}</StateLine>;
+  if (!events.length) {
+    return <StateLine>No events are live right now. <Link to="/events" className="text-[#FFBF00] underline">Browse events</Link></StateLine>;
+  }
+
   return (
-    <div className="min-h-screen bg-[#0a0a0a] font-sans text-white antialiased">
+    <div className="grid gap-5 md:grid-cols-3">
+      {events.map((e) => {
+        const start = e.startAt ? new Date(e.startAt).getTime() : null;
+        return (
+          <Link key={e.id} to={`/events/${e.slug}`} className="group flex h-full flex-col justify-between overflow-hidden rounded-xl border border-white/[0.07] bg-[#161616] transition-colors hover:border-white/20">
+            <div>
+              <div className="relative h-44 overflow-hidden bg-[linear-gradient(135deg,#2a0508,#0f0f0f_70%)]">
+                {e.posterUrl && <img src={e.posterUrl} alt={e.title} className="h-full w-full object-cover opacity-80 transition-transform duration-500 group-hover:scale-105" loading="lazy" />}
+                <div className="absolute inset-0 bg-gradient-to-t from-[#161616] via-transparent to-transparent" />
+                <span className="absolute left-3 top-3 inline-block rounded bg-red-600 px-2 py-1 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-white">Live Now</span>
+              </div>
+              <div className="space-y-2 p-6">
+                {Number.isFinite(start) && <span className={`${mono} block text-[#FFBF00]`}>{fmtShort(e.startAt)}</span>}
+                <h3 className="text-lg font-bold leading-snug">{e.title}</h3>
+                {e.venue && <p className="text-xs text-white/55">{e.venue}</p>}
+                {e.description && <p className="text-xs leading-relaxed text-white/45">{e.description}</p>}
+              </div>
+            </div>
+            <div className="px-6 pb-6">
+              <span className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-white/80">
+                View event <FiArrowRight className="text-red-500" />
+              </span>
+            </div>
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
+
+function FeaturedReleasesSection({ state }) {
+  const books = Array.isArray(state.data?.books) ? state.data.books.filter((b) => bookTitle(b)) : [];
+  if (state.loading) return <StateLine>Loading featured releases…</StateLine>;
+  if (state.error) return <StateLine error>{state.error}</StateLine>;
+  if (!books.length) {
+    return <StateLine>No featured releases are available right now.</StateLine>;
+  }
+
+  return (
+    <div className="grid gap-5 md:grid-cols-3">
+      {books.map((b, i) => {
+        const title = bookTitle(b);
+        const subtitle = bookSubtitle(b);
+        const cover = bookCover(b);
+        const author = bookAuthor(b);
+        const genre = bookGenre(b);
+        const badge = bookBadge(b);
+        const price = bookPrice(b);
+        return (
+          <div key={b.id || i} className="flex flex-col overflow-hidden rounded-xl border border-white/[0.07] bg-[#161616]">
+            <div className="relative h-44 overflow-hidden bg-[linear-gradient(135deg,#2a0508,#0f0f0f_70%)]">
+              {cover && <img src={cover} alt={title} className="h-full w-full object-cover opacity-80" loading="lazy" />}
+              <div className="absolute inset-0 bg-gradient-to-t from-[#161616] via-transparent to-transparent" />
+              {badge && <span className="absolute left-3 top-3 inline-block rounded bg-black/70 px-2 py-1 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-white/80 backdrop-blur">{badge}</span>}
+            </div>
+            <div className="space-y-2 p-6">
+              <h3 className="text-lg font-bold leading-snug">{title}</h3>
+              {subtitle && <p className="text-xs leading-relaxed text-white/55">{subtitle}</p>}
+              {author && <p className={`${mono} text-white/45`}>{author}</p>}
+              {genre && <p className={`${mono} text-white/40`}>{genre}</p>}
+              {price && <p className={`${mono} text-[#FFBF00]`}>{price}</p>}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function RecentWorkSection({ state }) {
+  const items = Array.isArray(state.data) ? state.data.slice(0, 3) : [];
+  if (state.loading) return <StateLine>Loading recent work…</StateLine>;
+  if (state.error) return <StateLine error>{state.error}</StateLine>;
+  if (!items.length) {
+    return <StateLine>No recent work to display yet. <Link to="/events/past" className="text-[#FFBF00] underline">View all work</Link></StateLine>;
+  }
+
+  return (
+    <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+      {items.map((p, i) => <WorkCard key={p.id} p={p} index={i} />)}
+    </div>
+  );
+}
+
+export default function GeneralLandingPage() {
+  const eventsState = usePublicEvents();
+  const featuredState = useApiLoad(loadFeatured);
+  const pastState = usePastEvents({ limit: 3 });
+  const configState = useApiLoad(loadPublishingConfig);
+
+  const [now] = useState(() => Date.now());
+  const liveEvents = (Array.isArray(eventsState.data) ? eventsState.data : []).filter((e) => {
+    if (e?.status !== 'LIVE' || !e?.endAt) return false;
+    const end = new Date(e.endAt).getTime();
+    return Number.isFinite(end) && end > now;
+  });
+
+  const liveTitles = configState.loading || configState.error ? '' : numericLabel(configState.data?.stats?.liveTitles);
+  const activeAuthors = configState.loading || configState.error ? '' : numericLabel(configState.data?.stats?.activeAuthors);
+  const metrics = [
+    eventsState.loading || eventsState.error ? null : { label: 'Live now', value: String(liveEvents.length), sub: 'Events currently live' },
+    liveTitles ? { label: 'Published titles', value: liveTitles, sub: 'Publishing catalogue' } : null,
+    activeAuthors ? { label: 'Active authors', value: activeAuthors, sub: 'Publishing catalogue' } : null,
+  ].filter(Boolean);
+
+  return (
+    <div className="min-h-screen bg-brand-black font-sans text-white antialiased">
       {/* 1. NAVBAR */}
       <Navbar />
 
@@ -71,15 +219,17 @@ export default function GeneralLandingPage() {
             <DarkBtn href="/request-service">Request a service</DarkBtn>
           </div>
 
-          <div className="mx-auto mt-16 grid max-w-5xl grid-cols-2 gap-6 border-t border-white/10 pt-8 text-left lg:grid-cols-4">
-            {metrics.map((m) => (
-              <div key={m.label}>
-                <p className={`${mono} text-white/40`}>{m.label}</p>
-                <p className="mt-2 text-xl font-black">{m.value}</p>
-                <p className="mt-1 text-[11px] text-white/45">{m.sub}</p>
-              </div>
-            ))}
-          </div>
+          {metrics.length > 0 && (
+            <div className="mx-auto mt-16 grid max-w-5xl grid-cols-2 gap-6 border-t border-white/10 pt-8 text-left lg:grid-cols-3">
+              {metrics.map((m) => (
+                <div key={m.label}>
+                  <p className={`${mono} text-white/40`}>{m.label}</p>
+                  <p className="mt-2 text-xl font-black">{m.value}</p>
+                  <p className="mt-1 text-[11px] text-white/45">{m.sub}</p>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -124,43 +274,37 @@ export default function GeneralLandingPage() {
         </div>
       </section>
 
-      {/* 4. LIVE NOW & FEATURED RELEASES */}
+      {/* 4. LIVE NOW */}
       <section className="py-20">
         <div className="mx-auto max-w-7xl px-5">
-          <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-            <div>
-              <Eyebrow>Streaming & dispatch pipeline</Eyebrow>
-              <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Live Now & Featured Releases</h2>
-            </div>
-            <a href="#" className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-red-400 hover:text-red-300">
-              Browse all releases (42) <FiArrowRight />
-            </a>
-          </div>
+          <SectionHeading
+            eyebrow="Live dispatch"
+            title="Live Now"
+            action={<Link to="/events" className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-red-400 hover:text-red-300">View all events <FiArrowRight /></Link>}
+          />
+          <LiveNowSection state={eventsState} events={liveEvents} />
+        </div>
+      </section>
 
-          <div className="grid gap-5 md:grid-cols-3">
-            {releases.map((rel) => (
-              <div key={rel.title} className="flex flex-col justify-between overflow-hidden rounded-xl border border-white/[0.07] bg-[#161616] transition-colors hover:border-white/20">
-                <div>
-                  <div className="relative h-44 overflow-hidden bg-[linear-gradient(135deg,#2a0508,#0f0f0f_70%)]">
-                    <img src={rel.image} alt={rel.title} className="h-full w-full object-cover opacity-80" loading="lazy" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#161616] via-transparent to-transparent" />
-                    <span className="absolute left-3 top-3 inline-block rounded bg-black/70 px-2 py-1 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-white/80 backdrop-blur">
-                      {rel.badge}
-                    </span>
-                  </div>
-                  <div className="p-6">
-                    <h3 className="mb-2 text-lg font-bold leading-snug">{rel.title}</h3>
-                    <p className="text-xs leading-relaxed text-white/55">{rel.desc}</p>
-                  </div>
-                </div>
-                <div className="px-6 pb-6">
-                  <a href="#" className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-white/80 hover:text-white">
-                    {rel.tag} <FiArrowRight className="text-red-500" />
-                  </a>
-                </div>
-              </div>
-            ))}
-          </div>
+      <section id="publishing" className="border-t border-white/5 bg-[#0d0d0d] py-20">
+        <div className="mx-auto max-w-7xl px-5">
+          <SectionHeading
+            eyebrow="Publishing catalogue"
+            title="Featured Releases"
+            action={<PrimaryBtn to="/publishing">Explore Publishing <FiArrowRight className="text-sm" /></PrimaryBtn>}
+          />
+          <FeaturedReleasesSection state={featuredState} />
+        </div>
+      </section>
+
+      <section className="py-20">
+        <div className="mx-auto max-w-7xl px-5">
+          <SectionHeading
+            eyebrow="Proven record"
+            title="Recent Work"
+            action={<Link to="/events/past" className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-red-400 hover:text-red-300">View all work <FiArrowRight /></Link>}
+          />
+          <RecentWorkSection state={pastState} />
         </div>
       </section>
 
@@ -181,7 +325,7 @@ export default function GeneralLandingPage() {
       </section>
 
       {/* 6. FOOTER */}
-      <footer className="border-t border-white/5 bg-[#0a0a0a] px-5 pb-8 pt-14">
+      <footer className="border-t border-white/5 bg-brand-black px-5 pb-8 pt-14">
         <div className="mx-auto mb-12 grid max-w-7xl gap-8 text-xs md:grid-cols-4">
           <div>
             <span className="text-base font-black tracking-tighter">STONOVAH</span>

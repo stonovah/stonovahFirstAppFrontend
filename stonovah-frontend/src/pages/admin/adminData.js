@@ -12,3 +12,15 @@ export const downloadCsv = (filename, rows) => {
   a.click();
   URL.revokeObjectURL(url);
 };
+
+export { ago } from './adminLive';
+
+export const money = (currency, amount, isKobo = false) => {
+  const value = isKobo ? Number(amount || 0) / 100 : Number(amount || 0);
+  const code = currency || 'NGN';
+  try {
+    return new Intl.NumberFormat('en-NG', { style: 'currency', currency: code }).format(value);
+  } catch {
+    return `${code} ${value.toFixed(2)}`;
+  }
+};

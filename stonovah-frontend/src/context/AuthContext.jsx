@@ -2,6 +2,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { setAccessToken, setAuthFailureHandler } from '../api/apiClient';
 import { authApi } from '../api/organizer';
+import { publishingApi } from '../api/publishing';
 
 const AuthCtx = createContext(null);
 export const useAuth = () => useContext(AuthCtx);
@@ -45,7 +46,11 @@ export function AuthProvider({ children }) {
     clear();
   };
 
-  return <AuthCtx.Provider value={{ user, status, login, logout, refreshUser }}>{children}</AuthCtx.Provider>;
+  const registerCustomer = useCallback(async (payload) => {
+    await publishingApi.customer.register(payload);
+  }, []);
+
+  return <AuthCtx.Provider value={{ user, status, login, logout, refreshUser, registerCustomer }}>{children}</AuthCtx.Provider>;
 }
 
 // src/context/AuthContext.jsx: add at the bottom

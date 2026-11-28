@@ -40,7 +40,7 @@ export default function Organizers() {
   const stats = [
     { l: 'REGISTERED ORGANIZERS', v: c.total || 0, sub: `${c.business || 0} business (CAC) / ${c.individual || 0} individual (NIN)`, icon: FiUsers, bar: 'bg-red-600' },
     { l: 'ACTIVE & VERIFIED', v: c.active || 0, chip: c.total ? `${(((c.active || 0) / c.total) * 100).toFixed(1)}%` : null, sub: 'KYC verified and in good standing', icon: FiCheckCircle, bar: 'bg-emerald-400' },
-    { l: 'KYC AWAITING REVIEW', v: c.kycPending || 0, sub: 'Submitted and waiting for a decision', icon: FiFileText, bar: 'bg-amber-400' },
+    { l: 'KYC AWAITING REVIEW', v: c.kycPending || 0, sub: 'Submitted and waiting for a decision', icon: FiFileText, bar: 'bg-brand-black' },
     { l: 'SUSPENDED / PROBATION', v: (c.suspended || 0) + (c.probation || 0), sub: `${c.suspended || 0} suspended • ${c.probation || 0} on probation`, icon: FiSlash, bar: 'bg-red-600' },
   ];
 

@@ -11,7 +11,7 @@ import { LinkGone } from './ClientLayout';
 const mono = 'font-mono text-[10px] font-bold uppercase tracking-[0.18em]';
 const STATE = {
   FINAL: ['Final', 'bg-green-500/15 text-green-300'],
-  FOR_REVIEW: ['For your review', 'bg-amber-500/15 text-amber-300'],
+  FOR_REVIEW: ['For your review', 'bg-brand-black text-amber-300'],
   IN_PREPARATION: ['In preparation', 'bg-white/[0.07] text-white/55'],
 };
 const box = 'w-full rounded-md border border-white/10 bg-black/40 px-4 py-3 text-sm text-white placeholder-white/25 outline-none focus:border-red-500';

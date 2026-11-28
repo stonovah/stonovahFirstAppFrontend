@@ -64,7 +64,7 @@ export default function EventCoordinationPage() {
   const [activeStep, setActiveStep] = useState(0);
 
   return (
-    <main className="min-h-screen bg-[#0a0a0a] font-sans text-white antialiased selection:bg-red-600 selection:text-white">
+    <main className="min-h-screen bg-brand-black font-sans text-white antialiased selection:bg-red-600 selection:text-white">
       <Navbar />
 
       {/* 1. HERO */}

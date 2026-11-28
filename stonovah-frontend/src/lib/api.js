@@ -1,8 +1,10 @@
 // src/lib/api.js
 import axios from 'axios';
 
+const baseURL = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_URL || 'https://stonovah-api-staging.onrender.com');
+
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'https://stonovah-api-staging.onrender.com',
+  baseURL,
   headers: { 'Content-Type': 'application/json' },
 });
 

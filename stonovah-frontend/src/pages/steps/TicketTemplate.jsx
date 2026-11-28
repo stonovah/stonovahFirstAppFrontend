@@ -55,9 +55,9 @@ export default function TicketTemplate({ form, update, ctx }) {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <span className="text-[10px] font-mono font-bold text-black/70 uppercase tracking-widest block">DESIGN ATELIER</span>
-        <h1 className="text-3xl md:text-5xl font-black uppercase tracking-tight text-black font-sans">Step 4: Choose Your Ticket Template</h1>
-        <p className="text-xs font-mono text-black/80 max-w-2xl leading-relaxed">
+        <span className="text-[10px] font-mono font-bold text-white/70 uppercase tracking-widest block">DESIGN ATELIER</span>
+        <h1 className="text-3xl md:text-5xl font-black uppercase tracking-tight text-white font-sans">Step 4: Choose Your Ticket Template</h1>
+        <p className="text-xs font-mono text-white/80 max-w-2xl leading-relaxed">
           Every ticket for this event is issued as a PDF using the template you pick, with a unique QR code for entry.
         </p>
       </div>
@@ -66,8 +66,8 @@ export default function TicketTemplate({ form, update, ctx }) {
         {/* GALLERY */}
         <div className="lg:col-span-7 space-y-4">
           <div className="flex items-center gap-2 font-mono">
-            <h2 className="text-sm font-bold text-black uppercase tracking-wider">Template Gallery</h2>
-            <span className="text-[10px] bg-black/10 text-black px-2 py-0.5 rounded font-bold uppercase">{templates.length} available</span>
+            <h2 className="text-sm font-bold text-white uppercase tracking-wider">Template Gallery</h2>
+            <span className="text-[10px] bg-white/10 text-white px-2 py-0.5 rounded font-bold uppercase">{templates.length} available</span>
           </div>
 
           {templatesLoading && <p className="font-mono text-xs font-bold">LOADING TEMPLATES…</p>}
@@ -108,7 +108,7 @@ export default function TicketTemplate({ form, update, ctx }) {
 
         {/* PREVIEW */}
         <div className="lg:col-span-5 space-y-4">
-          <h2 className="text-sm font-bold text-black uppercase tracking-wider font-mono">Live Pass Preview</h2>
+          <h2 className="text-sm font-bold text-white uppercase tracking-wider font-mono">Live Pass Preview</h2>
           <div className="bg-black text-white p-6 rounded-2xl border border-black shadow-2xl space-y-4 font-mono">
             {selected ? (
               <>

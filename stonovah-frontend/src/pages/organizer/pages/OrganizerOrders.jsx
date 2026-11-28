@@ -309,7 +309,7 @@ function OrderModal({ orderId, onClose, onChanged }) {
               </div>
             )}
             {order.status === 'PAID' && order.tickets.length === 0 && (
-              <p className="text-xs bg-amber-950/40 border border-amber-800 rounded-lg p-3 text-amber-200">Tickets are still being generated. They will appear here shortly; “Resend tickets” also completes any missing ones.</p>
+              <p className="text-xs bg-brand-black border border-amber-800 rounded-lg p-3 text-amber-200">Tickets are still being generated. They will appear here shortly; “Resend tickets” also completes any missing ones.</p>
             )}
 
             {order.refund && (

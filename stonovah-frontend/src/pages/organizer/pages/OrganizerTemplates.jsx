@@ -84,7 +84,7 @@ export default function OrganizerTemplates({ onUse }) {
                 </div>
                 <h3 className="text-xl font-black font-sans break-words">{nameOf(t)}</h3>
               </div>
-              <button type="button" disabled={!canEdit} aria-label={t.favorite ? 'Remove favourite' : 'Mark favourite'} onClick={() => patch(t, { favorite: !t.favorite })} className={`w-9 h-9 rounded-lg flex items-center justify-center cursor-pointer transition disabled:cursor-not-allowed ${t.favorite ? 'bg-amber-500/20 text-amber-300' : 'hover:bg-neutral-800 text-neutral-500'}`}>
+              <button type="button" disabled={!canEdit} aria-label={t.favorite ? 'Remove favourite' : 'Mark favourite'} onClick={() => patch(t, { favorite: !t.favorite })} className={`w-9 h-9 rounded-lg flex items-center justify-center cursor-pointer transition disabled:cursor-not-allowed ${t.favorite ? 'bg-brand-black text-amber-300 border border-amber-500/30' : 'hover:bg-neutral-800 text-neutral-500 border border-transparent'}`}>
                 <FiStar className={t.favorite ? 'fill-current' : ''} />
               </button>
             </div>

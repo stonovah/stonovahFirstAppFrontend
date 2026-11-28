@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import Logo from './Logo';
+import { MobileDrawer } from '../Sidebar/Sidebar';
 import { FiMenu, FiX, FiChevronDown } from 'react-icons/fi';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
@@ -25,7 +26,30 @@ const PRODUCTION_MENU = [
       { name: 'Who We Work With', to: '/production#who-we-work-with' },
       { name: 'Build Your Package', to: '/production/build-package' },
       { name: 'Request a Production Service', to: '/production/request' },
-     + { name: 'About the Studio', to: '/about' }, // change to your real About route
+     { name: 'About the Studio', to: '/about' }, // change to your real About route
+    ],
+  },
+];
+
+const PUBLISHING_MENU = [
+  {
+    heading: 'Services',
+    items: [
+      { name: 'Ghostwriting', to: '/publishing/ghostwriting' },
+      { name: 'Idea to Book', to: '/publishing/idea-to-book' },
+      { name: 'Editing', to: '/publishing/editing' },
+      { name: 'Book Design', to: '/publishing/book-design' },
+      { name: 'Request a Service', to: '/publishing/request' },
+    ],
+  },
+  {
+    heading: 'Ebook Store',
+    items: [
+      { name: 'Browse Books', to: '/publishing/store' },
+      { name: 'My Library', to: ROUTES.customerLibrary },
+      { name: 'Claim a Purchase', to: ROUTES.customerClaim },
+      { name: 'Sell Your Book', to: '/publishing/sell' },
+      { name: 'FAQ', to: '/publishing/faq' },
     ],
   },
 ];
@@ -35,11 +59,56 @@ const navLinks = [
   { name: 'MUSIC', href: '/#arms' },
   { name: 'TALENT MANAGEMENT', href: '/#arms' },
   { name: 'DISTRIBUTION', href: '/#arms' },
-  { name: 'PUBLISHING', href: '/#arms' },
+  { name: 'PUBLISHING', to: '/publishing', menu: PUBLISHING_MENU },
   { name: 'EVENTS', to: '/events' },
   { name: 'LEARNING', href: '/#arms' },
   { name: 'CONTACT', to: '/request-service' },
 ];
+
+const ghostBtn = 'bg-transparent border border-[#FFBF00] text-[#FFBF00] font-bold text-xs px-4 py-2 rounded hover:bg-brand-black hover:text-white transition-all text-center';
+const solidBtn = 'bg-red-600 text-white font-bold text-xs px-4 py-2 rounded hover:bg-red-700 transition-all text-center';
+
+const ACCOUNT_MENU = [
+  { name: 'Organiser account', to: ROUTES.organizerRegister },
+  { name: 'Seller account', to: ROUTES.sellerRegister },
+  { name: 'Customer account', to: ROUTES.customerRegister },
+];
+
+function CreateAccountMenu({ mobile = false, close = () => {} }) {
+  const [open, setOpen] = useState(false);
+  const choose = () => { setOpen(false); close(); };
+  return (
+    <div
+      className={`relative ${mobile ? 'w-full' : ''}`}
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onFocus={() => setOpen(true)}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
+    >
+      <button
+        type="button"
+        aria-haspopup="true"
+        aria-expanded={open}
+        onClick={() => setOpen(mobile ? (v) => !v : true)}
+        className={`${solidBtn} ${mobile ? 'flex w-full cursor-pointer items-center justify-center gap-2' : 'flex cursor-pointer items-center justify-center gap-2'}`}
+      >
+        CREATE ACCOUNT <FiChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className={mobile ? 'mt-2 w-full rounded-lg border border-neutral-800 bg-brand-black p-2 shadow-2xl' : 'absolute right-0 top-full z-50 w-60 pt-3'}>
+          <div className="rounded-lg border border-neutral-800 bg-brand-black p-2 shadow-2xl">
+            <p className="px-3 py-1.5 font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-neutral-500">Create an account</p>
+            {ACCOUNT_MENU.map((item) => (
+              <Link key={item.name} to={item.to} onClick={choose} className="block rounded px-3 py-2 text-[11px] font-bold tracking-wider text-white/80 hover:bg-white/5 hover:text-[#FFBF00]">
+                {item.name}
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function NavItem({ link, className, onClick }) {
   return link.to
@@ -51,17 +120,17 @@ function DesktopMenu({ link }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="relative" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)} onFocus={() => setOpen(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
-      <Link to={link.to} onClick={() => setOpen(false)} className="flex items-center gap-1 hover:text-[#C0201E] transition-colors cursor-pointer">
+      <Link to={link.to} onClick={() => setOpen(false)} className="flex items-center gap-1 hover:text-brand-red transition-colors cursor-pointer">
         {link.name} <FiChevronDown className={`transition-transform ${open ? 'rotate-180' : ''}`} />
       </Link>
       {open && (
         <div className="absolute left-0 top-full pt-3">
-          <div className="w-64 rounded-lg border border-neutral-800 bg-[#0A0A0A] p-2 shadow-2xl">
+          <div className="w-64 rounded-lg border border-neutral-800 bg-brand-black p-2 shadow-2xl">
             {link.menu.map((g) => (
               <div key={g.heading} className="py-1">
                 <p className="px-3 py-1.5 font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-neutral-500">{g.heading}</p>
                 {g.items.map((it) => (
-                  <Link key={it.name} to={it.to} onClick={() => setOpen(false)} className="block rounded px-3 py-2 text-[11px] font-bold tracking-wider text-white/80 hover:bg-white/5 hover:text-[#C0201E]">
+                  <Link key={it.name} to={it.to} onClick={() => setOpen(false)} className="block rounded px-3 py-2 text-[11px] font-bold tracking-wider text-white/80 hover:bg-white/5 hover:text-brand-red">
                     {it.name}
                   </Link>
                 ))}
@@ -78,16 +147,18 @@ function MobileMenu({ link, close }) {
   const [open, setOpen] = useState(false);
   return (
     <div>
-      <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center justify-between hover:text-[#C0201E]">
-        {link.name} <FiChevronDown className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full cursor-pointer items-center justify-between hover:text-brand-red">
+        {link.name} <FiChevronDown className={`transition-transform duration-300 ${open ? 'rotate-180' : ''}`} />
       </button>
-      {open && (
-        <div className="mt-2 flex flex-col gap-2 border-l border-neutral-800 pl-4">
-          {link.menu.flatMap((g) => g.items).map((it) => (
-            <Link key={it.name} to={it.to} onClick={close} className="text-xs font-semibold text-white/75 hover:text-[#C0201E]">{it.name}</Link>
-          ))}
+      <div className={`grid transition-all duration-300 ease-out ${open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
+        <div className="overflow-hidden">
+          <div className="mt-2 flex flex-col gap-2 border-l border-neutral-800 pl-4">
+            {link.menu.flatMap((g) => g.items).map((it) => (
+              <Link key={it.name} to={it.to} onClick={close} className="text-xs font-semibold text-white/75 hover:text-brand-red">{it.name}</Link>
+            ))}
+          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }
@@ -103,26 +174,24 @@ export default function Navbar() {
     navigate('/');
   };
 
-  const ghostBtn = 'bg-transparent border border-[#FFBF00] text-[#FFBF00] font-bold text-xs px-4 py-2 rounded hover:bg-[#FFBF00] hover:text-black transition-all text-center';
-  const solidBtn = 'bg-red-600 text-white font-bold text-xs px-4 py-2 rounded hover:bg-red-700 transition-all text-center';
-
-  // Same buttons for desktop and the mobile drawer
-  const actions = user ? (
-    <>
-      <Link to={homeFor(user)} onClick={() => setIsOpen(false)} className={ghostBtn}>
-        {user.role === 'ADMIN' ? 'ADMIN CONSOLE' : 'DASHBOARD'}
-      </Link>
-      <button type="button" onClick={handleLogout} className={`${solidBtn} cursor-pointer`}>LOG OUT</button>
-    </>
-  ) : (
-    <>
-      <Link to={ROUTES.login} onClick={() => setIsOpen(false)} className={ghostBtn}>LOGIN</Link>
-      <Link to={ROUTES.organizerRegister} onClick={() => setIsOpen(false)} className={solidBtn}>CREATE ORGANIZER ACCOUNT</Link>
-    </>
-  );
+  const accountActions = (mobile = false) => (user
+    ? (
+      <>
+        <Link to={homeFor(user)} onClick={() => setIsOpen(false)} className={ghostBtn}>
+          {user.role === 'ADMIN' ? 'ADMIN CONSOLE' : user.role === 'CUSTOMER' ? 'MY LIBRARY' : 'DASHBOARD'}
+        </Link>
+        <button type="button" onClick={handleLogout} className={`${solidBtn} cursor-pointer`}>LOG OUT</button>
+      </>
+    )
+    : (
+      <>
+        <Link to={ROUTES.login} onClick={() => setIsOpen(false)} className={ghostBtn}>LOGIN</Link>
+        <CreateAccountMenu mobile={mobile} close={() => setIsOpen(false)} />
+      </>
+    ));
 
   return (
-    <nav className="bg-[#0A0A0A] text-white sticky top-0 z-50 px-6 py-4 border-b border-neutral-800">
+    <nav className="bg-brand-black text-white sticky top-0 z-50 px-6 py-4 border-b border-neutral-800">
       <div className="max-w-7xl mx-auto flex items-center justify-between">
         <Logo />
 
@@ -130,27 +199,27 @@ export default function Navbar() {
           {navLinks.map((link) =>
             link.menu
               ? <DesktopMenu key={link.name} link={link} />
-              : <NavItem key={link.name} link={link} className="hover:text-[#C0201E] transition-colors cursor-pointer" />
+              : <NavItem key={link.name} link={link} className="hover:text-brand-red transition-colors cursor-pointer" />
           )}
         </div>
 
-        <div className="hidden md:flex items-center gap-3">{actions}</div>
+        <div className="hidden md:flex items-center gap-3">{accountActions(false)}</div>
 
-        <button type="button" aria-label="Menu" className="lg:hidden text-2xl text-white cursor-pointer" onClick={() => setIsOpen(!isOpen)}>
+        <button type="button" aria-label="Menu" aria-expanded={isOpen} className="lg:hidden text-2xl text-white cursor-pointer" onClick={() => setIsOpen(true)}>
           {isOpen ? <FiX /> : <FiMenu />}
         </button>
       </div>
 
-      {isOpen && (
-        <div className="lg:hidden mt-4 bg-[#0A0A0A] p-4 rounded border border-neutral-800 flex flex-col gap-3 text-sm font-bold">
+      <MobileDrawer open={isOpen} onClose={() => setIsOpen(false)} title="Site menu">
+        <div className="flex flex-col gap-4 text-sm font-bold">
           {navLinks.map((link) =>
             link.menu
               ? <MobileMenu key={link.name} link={link} close={() => setIsOpen(false)} />
-              : <NavItem key={link.name} link={link} onClick={() => setIsOpen(false)} className="hover:text-[#C0201E]" />
+              : <NavItem key={link.name} link={link} onClick={() => setIsOpen(false)} className="hover:text-brand-red" />
           )}
-          <div className="flex flex-col gap-2 pt-2 border-t border-neutral-800">{actions}</div>
+          <div className="flex flex-col gap-2 border-t border-neutral-800 pt-4">{accountActions(true)}</div>
         </div>
-      )}
+      </MobileDrawer>
     </nav>
   );
 }

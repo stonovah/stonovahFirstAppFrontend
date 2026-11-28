@@ -34,7 +34,7 @@ function beep(ok) {
 
 const RESULT = {
   VALID: { title: 'VALID TICKET', sub: 'ACCESS GRANTED', box: 'bg-emerald-950/40 border-emerald-500/40', iconBg: 'bg-emerald-500 text-black', text: 'text-emerald-400', subText: 'text-emerald-300', Icon: FiCheck },
-  ALREADY_USED: { title: 'ALREADY USED', sub: 'DO NOT ADMIT', box: 'bg-amber-950/40 border-amber-500/40', iconBg: 'bg-amber-500 text-black', text: 'text-amber-400', subText: 'text-amber-300', Icon: FiAlertTriangle },
+  ALREADY_USED: { title: 'ALREADY USED', sub: 'DO NOT ADMIT', box: 'bg-brand-black border-amber-500/40', iconBg: 'bg-brand-black text-amber-400 border border-amber-500/40', text: 'text-amber-400', subText: 'text-amber-300', Icon: FiAlertTriangle },
   VOID: { title: 'TICKET CANCELLED', sub: 'DO NOT ADMIT', box: 'bg-red-950/40 border-red-500/40', iconBg: 'bg-red-500 text-white', text: 'text-red-400', subText: 'text-red-300', Icon: FiX },
   NOT_RECOGNIZED: { title: 'NOT FOUND', sub: 'NOT A TICKET FOR THIS EVENT', box: 'bg-red-950/40 border-red-500/40', iconBg: 'bg-red-500 text-white', text: 'text-red-400', subText: 'text-red-300', Icon: FiHelpCircle },
   ERROR: { title: 'SCAN FAILED', sub: 'TRY AGAIN', box: 'bg-neutral-900 border-neutral-700', iconBg: 'bg-neutral-700 text-white', text: 'text-neutral-200', subText: 'text-neutral-400', Icon: FiAlertTriangle },
@@ -42,7 +42,7 @@ const RESULT = {
 
 const OUTCOME = {
   VALID: ['VALID ENTRY', 'bg-emerald-950/60 border-emerald-500/30 text-emerald-400'],
-  ALREADY_USED: ['ALREADY USED', 'bg-amber-950/60 border-amber-500/30 text-amber-400'],
+  ALREADY_USED: ['ALREADY USED', 'bg-brand-black border-amber-500/30 text-amber-400'],
   VOID: ['CANCELLED', 'bg-red-950/60 border-red-500/30 text-red-400'],
   NOT_RECOGNIZED: ['UNRECOGNIZED', 'bg-neutral-800 border-neutral-700 text-neutral-400'],
 };
@@ -320,7 +320,7 @@ export default function CheckIn() {
                 {t && (
                   <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-4 space-y-3">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-[#FFBF00] text-black font-extrabold text-sm flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-full bg-brand-black text-[#FFBF00] border border-[#FFBF00]/40 font-extrabold text-sm flex items-center justify-center shrink-0">
                         {(t.order?.buyerName || '?').split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()}
                       </div>
                       <div className="min-w-0">

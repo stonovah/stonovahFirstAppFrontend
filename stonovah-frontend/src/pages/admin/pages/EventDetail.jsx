@@ -1,6 +1,6 @@
 // src/pages/admin/pages/EventDetail.jsx
-import React, { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import React, { useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiArrowLeft, FiEyeOff, FiEye, FiDownload, FiSearch } from 'react-icons/fi';
 import { Card, Pill, Btn, Bar, CountUp } from '../ui';
@@ -28,6 +28,10 @@ export default function EventDetail() {
   const [unpub, setUnpub] = useState(false);
   const [reason, setReason] = useState(reasons[0]);
   const [republish, setRepublish] = useState(false);
+  const [convertOpen, setConvertOpen] = useState(false);
+  const [converting, setConverting] = useState(false);
+  const convertingRef = useRef(false);
+  const navigate = useNavigate();
 
   const e = ev.data;
   if (!e) return ev.error ? <Card className="p-10 text-center">{ev.error} <Link to="/admin/events" className="text-[#FFBF00] underline">Back to all events</Link></Card> : <p className="font-mono text-xs font-bold">LOADING…</p>;
@@ -53,6 +57,31 @@ export default function EventDetail() {
     catch (err) { toast.error(apiErrorMessage(err)); }
   };
 
+  const doConvert = async () => {
+    if (convertingRef.current) return;
+    convertingRef.current = true;
+    setConverting(true);
+    try {
+      const created = await adminApi.events.convertToPastEvent(id);
+      const payload = created?.pastEvent || created?.entry || created?.data || created;
+      const pastEvent = payload?.pastEvent || payload?.entry || payload;
+      toast.success('Converted to past event draft');
+      setConvertOpen(false);
+      ev.reload();
+      navigate('/admin/past-events', { state: { pastEvent } });
+    } catch (err) {
+      if (err?.response?.status === 409) {
+        toast.error('This event may already have been converted to a past event.');
+        ev.reload();
+      } else {
+        toast.error(apiErrorMessage(err));
+      }
+    } finally {
+      convertingRef.current = false;
+      setConverting(false);
+    }
+  };
+
   return (
     <>
       <div className="flex justify-between items-center text-[10px] font-mono font-bold"><Link to="/admin/events" className="inline-flex items-center gap-2 text-xs hover:underline"><FiArrowLeft /> Back to All Events</Link><span className="text-black/70">EVENT CONSOLE</span></div>
@@ -65,6 +94,11 @@ export default function EventDetail() {
         <div className="flex flex-wrap gap-2 pt-2">
           {e.status === 'LIVE' && <Btn variant="soft" onClick={() => setUnpub(true)}><FiEyeOff /> Unpublish Event</Btn>}
           {e.status === 'UNPUBLISHED' && <Btn variant="soft" onClick={() => setRepublish(true)}><FiEye /> Return to Sale</Btn>}
+          {e.status === 'ENDED' && (
+            <Btn variant="soft" disabled={converting} onClick={() => setConvertOpen(true)}>
+              {converting ? 'Converting…' : 'Convert to Past Event'}
+            </Btn>
+          )}
           <Btn onClick={() => adminApi.events.exportAttendees(id).catch((err) => toast.error(apiErrorMessage(err)))}><FiDownload /> Export Attendees (CSV)</Btn>
           {!e.hostedByStonovah && <Link to={`/admin/organizers/${e.organizer.id}`}><Btn variant="soft">Open Organizer</Btn></Link>}
         </div>
@@ -126,6 +160,18 @@ export default function EventDetail() {
         <ConfirmModal open title="Unpublish this event?" confirmLabel="Unpublish" noteLabel="Internal memo (only admins see this)" noteMin={5} onClose={() => setUnpub(false)} onConfirm={doUnpublish}>
           <p>The event is taken off sale and the organizer is notified. Tickets already issued stay valid and no refunds are created.</p>
           <label className="block text-[10px] font-bold text-neutral-400 uppercase">Reason<select value={reason} onChange={(x) => setReason(x.target.value)} className={`${sel} w-full mt-1 normal-case`}>{reasons.map((r) => <option key={r} value={r}>{label(r)}</option>)}</select></label>
+        </ConfirmModal>
+      )}
+      {convertOpen && (
+        <ConfirmModal
+          open
+          title="Convert this event to a past event?"
+          confirmLabel={converting ? 'Converting…' : 'Convert to Past Event'}
+          onClose={() => !converting && setConvertOpen(false)}
+          onConfirm={doConvert}
+          checkLabel="I understand this creates a draft in the Past Events portfolio."
+        >
+          <p>The event details are copied into a new Past Events draft. You can edit, add media and publish it from the portfolio manager.</p>
         </ConfirmModal>
       )}
       {republish && <ApproveModal event={e} open onClose={() => setRepublish(false)} onDone={() => { ev.reload(); st.reload(); }} />}

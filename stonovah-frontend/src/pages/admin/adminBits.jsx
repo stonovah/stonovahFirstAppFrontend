@@ -13,7 +13,8 @@ export function useLoad(fn, deps = []) {
     fn().then((d) => live && set({ data: d, error: '', loading: false })).catch((e) => live && set((s) => ({ data: s.data, error: apiErrorMessage(e), loading: false })));
     return () => { live = false; };
   }, [...deps, n]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { ...state, reload: () => setN((x) => x + 1) };
+  const setData = (updater) => set((s) => ({ ...s, data: typeof updater === 'function' ? updater(s.data) : updater }));
+  return { ...state, setData, reload: () => setN((x) => x + 1) };
 }
 
 export const ErrorLine = ({ children }) => (children ? <p className="font-mono text-xs font-bold text-red-400 bg-black rounded-xl p-3">{children}</p> : null);

@@ -239,7 +239,7 @@ export default function OrganizerOnboarding() {
   const status = (id) => (submission && id <= 2 ? 'done' : step > id ? 'done' : step === id ? 'active' : 'locked');
 
   return (
-    <div className="min-h-screen bg-[#FFBF00] text-black font-sans selection:bg-black selection:text-[#FFBF00] flex flex-col">
+    <div className="min-h-screen bg-brand-black text-white font-sans selection:bg-black selection:text-[#FFBF00] flex flex-col">
       <Navbar />
 
       <main className="flex-1 p-4 md:p-8 space-y-6 max-w-7xl w-full mx-auto">

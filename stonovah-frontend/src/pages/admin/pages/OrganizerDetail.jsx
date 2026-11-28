@@ -120,7 +120,7 @@ export default function OrganizerDetail() {
             ) : <p className="text-xs text-neutral-400">No settlement account on file.</p>}
 
             {br && (
-              <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 space-y-2 text-xs">
+              <div className="bg-brand-black border border-amber-500/30 rounded-xl p-3 space-y-2 text-xs">
                 <b className="block">Change requested {ago(br.createdAt)}</b>
                 <KV k="BANK" v={br.bankName} /><KV k="ACCOUNT NAME" v={br.accountName} /><KV k="ACCOUNT NUMBER" v={br.accountNumber} mono />
                 <Pill tone={nameMatch ? 'green' : 'amber'}>{nameMatch ? 'Name matches the legal name' : 'Name does not obviously match the legal name'}</Pill>

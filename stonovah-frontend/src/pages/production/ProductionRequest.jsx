@@ -65,7 +65,7 @@ const Field = ({ label, required, error, children, className = '' }) => (
   </label>
 );
 const Chip = ({ active, onClick, children }) => (
-  <button type="button" onClick={onClick} className={`rounded-md border px-4 py-2.5 text-xs font-bold transition-colors ${active ? 'border-red-600 bg-red-600 text-white' : 'border-white/10 bg-white/[0.03] text-white/65 hover:border-white/25'}`}>{children}</button>
+  <button type="button" onClick={onClick} className={`rounded-md border px-4 py-2.5 text-xs font-bold transition-colors ${active ? 'border-red-600 bg-red-600 text-white' : 'border-white/10 bg-white/3 text-white/65 hover:border-white/25'}`}>{children}</button>
 );
 
 export default function ProductionRequest() {
@@ -405,7 +405,7 @@ export default function ProductionRequest() {
                 </li>
               ))}
             </ul>
-            <div className="mt-4 flex gap-3 rounded-lg border border-red-600/30 bg-red-600/[0.06] p-4">
+            <div className="mt-4 flex gap-3 rounded-lg border border-red-600/30 bg-red-600/6 p-4">
               <FiLock className="mt-0.5 shrink-0 text-red-400" />
               <p className="text-xs leading-relaxed text-white/60"><b className="text-white/85">Mutual non-disclosure agreement.</b> {options?.nda?.scriptPrivacyText}</p>
             </div>
@@ -452,7 +452,7 @@ export default function ProductionRequest() {
               <div className="mt-2 h-1.5 rounded-full bg-white/10"><div className="h-full rounded-full bg-red-600 transition-all" style={{ width: `${srv.completeness.percent}%` }} /></div>
               <p className="mt-2 text-[11px] text-white/40">{{ idle: 'Autosave on', saving: 'Saving…', saved: 'All changes saved', error: 'Not saved' }[save.state]}</p>
             </div>
-            <div className="mt-5 rounded-lg border border-red-600/30 bg-red-600/[0.06] p-3 text-[11px] leading-relaxed text-white/60"><b className="text-red-300">Studio confidentiality standard.</b> Under the mutual NDA, your logline, screenplay and attachments are strictly locked from external exposure.</div>
+            <div className="mt-5 rounded-lg border border-red-600/30 bg-red-600/6 p-3 text-[11px] leading-relaxed text-white/60"><b className="text-red-300">Studio confidentiality standard.</b> Under the mutual NDA, your logline, screenplay and attachments are strictly locked from external exposure.</div>
           </Card>
           {phone && (
             <Card className="mt-4 p-5">

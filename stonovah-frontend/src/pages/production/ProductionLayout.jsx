@@ -32,7 +32,7 @@ function SubNav() {
 export default function ProductionLayout() {
   return (
     <ProductionProvider>
-      <div className="min-h-screen bg-[#0a0a0a] font-sans text-white antialiased">
+      <div className="min-h-screen bg-brand-black font-sans text-white antialiased">
         <ScrollManager />
         <SubNav />
         <main><Outlet /></main>

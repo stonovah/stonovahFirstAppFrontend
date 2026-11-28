@@ -21,7 +21,7 @@ export const Card = ({ index = 0, className = '', hover = false, children, ...re
 const tones = {
   red: 'bg-red-600/15 text-red-300 border border-red-500/30',
   green: 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30',
-  amber: 'bg-amber-500/15 text-amber-300 border border-amber-500/30',
+  amber: 'bg-brand-black text-amber-300 border border-amber-500/30',
   grey: 'bg-white/[0.06] text-white/70 border border-white/10',
   solid: 'bg-[#e10613] text-white',
 };
@@ -123,7 +123,7 @@ export function CountUp({ value, prefix = '', suffix = '', decimals = 0 }) {
 
 export function Img({ src, alt = '', className = '' }) {
   const [bad, setBad] = useState(false);
-  return bad ? <div className={`${className} bg-white/[0.06]`} /> :
+  return bad ? <div className={`${className} bg-white/6`} /> :
     <img src={src} alt={alt} className={className} onError={() => setBad(true)} />;
 }
 

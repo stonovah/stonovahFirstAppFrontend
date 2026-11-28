@@ -18,7 +18,7 @@ export const staggerChildren = {
 };
 
 // ---------- tiers ----------
-const palette = ['bg-red-600', 'bg-amber-400', 'bg-emerald-400', 'bg-sky-400', 'bg-fuchsia-400', 'bg-neutral-400'];
+const palette = ['bg-red-600', 'bg-brand-black', 'bg-emerald-400', 'bg-sky-400', 'bg-fuchsia-400', 'bg-neutral-400'];
 export const tierColor = (i) => palette[i % palette.length];
 
 let counter = 0;

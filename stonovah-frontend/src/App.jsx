@@ -82,6 +82,53 @@ import ProdPast from './pages/admin/production/ProdPast';
 import ProdPastDetail from './pages/admin/production/ProdPastDetail';
 import ProdContent from './pages/admin/production/ProdContent';
 import ProdSettings from './pages/admin/production/ProdSettings';
+import PublishingLayout from "./pages/admin/publishing/PublishingLayout";
+import PublishingHome from "./pages/admin/publishing/PublishingHome";
+import PublishingRequestHub from './pages/publishing/PublishingRequestHub';
+import { GhostwritingPage, IdeaToBookPage, EditingPage, BookDesignPage } from './pages/publishing/ServicePages';
+import RequestConfirmation from './pages/publishing/RequestConfirmation';
+import PublishingFaq from './pages/publishing/PublishingFaq';
+import ClientQuote from './pages/publishing/ClientQuote';
+import StoreCatalogue from './pages/publishing/StoreCatalogue';
+import BookDetail from './pages/publishing/BookDetail';
+import AuthorPage from './pages/publishing/AuthorPage';
+import StoreCheckout from './pages/publishing/StoreCheckout';
+import StoreOrder from './pages/publishing/StoreOrder';
+import StorePaymentReturn from './pages/publishing/StorePaymentReturn';
+import CustomerRegister from './pages/publishing/CustomerRegister';
+import CustomerLibrary from './pages/publishing/CustomerLibrary';
+import CustomerClaim from './pages/publishing/CustomerClaim';
+import SellPage from './pages/publishing/SellPage';
+import SellerRegister from './pages/publishing/SellerRegister';
+import SellerLayout from './pages/seller/SellerLayout';
+import SellerDashboard from './pages/seller/SellerDashboard';
+import SellerBooks from './pages/seller/SellerBooks';
+import SellerBookEdit from './pages/seller/SellerBookEdit';
+import SellerSales from './pages/seller/SellerSales';
+import SellerPayouts from './pages/seller/SellerPayouts';
+import SellerProfile from './pages/seller/SellerProfile';
+import SellerTerms from './pages/seller/SellerTerms';
+import PubOverview from './pages/admin/publishing/PubOverview';
+import PubRequests from './pages/admin/publishing/PubRequests';
+import PubRequestDetail from './pages/admin/publishing/PubRequestDetail';
+import PubQuotes from './pages/admin/publishing/PubQuotes';
+import PubQuoteDetail from './pages/admin/publishing/PubQuoteDetail';
+import PubProjects from './pages/admin/publishing/PubProjects';
+import PubProjectDetail from './pages/admin/publishing/PubProjectDetail';
+import PubContent from './pages/admin/publishing/PubContent';
+import PubSamples from './pages/admin/publishing/PubSamples';
+import PubSettings from './pages/admin/publishing/PubSettings';
+
+import PubCatalogue from './pages/admin/publishing/PubCatalogue';
+import PubCatalogueDetail from './pages/admin/publishing/PubCatalogueDetail';
+import PubSellers from './pages/admin/publishing/PubSellers';
+import PubSellerDetail from './pages/admin/publishing/PubSellerDetail';
+import PubOrders from './pages/admin/publishing/PubOrders';
+import PubOrderDetail from './pages/admin/publishing/PubOrderDetail';
+import PubPayouts from './pages/admin/publishing/PubPayouts';
+import {
+  PubDrmOverview, PubDrmPackages, PubDrmPackageDetail, PubDrmVersionDetail, PubDrmDevices, PubDrmAudit,
+} from './pages/admin/publishing/PubDrm';
 
 export default function App() {
   return (
@@ -143,6 +190,40 @@ export default function App() {
           <Route path="/production/shortlist/:token" element={<ClientShortlist />} />
           <Route path="/production/pitch/:token" element={<ClientPitch />} />
           <Route path="/production/update/:token" element={<ClientUpdate />} />
+        </Route>
+
+
+        <Route path="/publishing" element={<PublishingLayout />}>
+          <Route index element={<PublishingHome />} />
+          <Route path="request" element={<PublishingRequestHub />} />
+          <Route path="request/confirmation/:token" element={<RequestConfirmation />} />
+          <Route path="ghostwriting" element={<GhostwritingPage />} />
+          <Route path="idea-to-book" element={<IdeaToBookPage />} />
+          <Route path="editing" element={<EditingPage />} />
+          <Route path="book-design" element={<BookDesignPage />} />
+          <Route path="faq" element={<PublishingFaq />} />
+          <Route path="quote/:token" element={<ClientQuote />} />
+          <Route path="store" element={<StoreCatalogue />} />
+          <Route path="store/books/:slug" element={<BookDetail />} />
+          <Route path="store/authors/:slug" element={<AuthorPage />} />
+          <Route path="store/checkout/:slug" element={<StoreCheckout />} />
+          <Route path="store/order/:token" element={<StoreOrder />} />
+          <Route path="store/return/:token" element={<StorePaymentReturn />} />
+          <Route path="account/register" element={<CustomerRegister />} />
+          <Route path="library" element={<RequireRole role="CUSTOMER"><CustomerLibrary /></RequireRole>} />
+          <Route path="library/claim" element={<RequireRole role="CUSTOMER"><CustomerClaim /></RequireRole>} />
+          <Route path="sell" element={<SellPage />} />
+          <Route path="sell/register" element={<SellerRegister />} />
+        </Route>
+
+        <Route path="/seller" element={<RequireRole role="SELLER"><SellerLayout /></RequireRole>}>
+          <Route index element={<SellerDashboard />} />
+          <Route path="books" element={<SellerBooks />} />
+          <Route path="books/:id" element={<SellerBookEdit />} />
+          <Route path="sales" element={<SellerSales />} />
+          <Route path="payouts" element={<SellerPayouts />} />
+          <Route path="profile" element={<SellerProfile />} />
+          <Route path="terms" element={<SellerTerms />} />
         </Route>
 
         <Route
@@ -247,6 +328,33 @@ export default function App() {
             <Route path="production/past/:id" element={<ProdPastDetail />} />
             <Route path="production/content" element={<ProdContent />} />
             <Route path="production/settings" element={<ProdSettings />} />
+
+            <Route path="publishing" element={<Navigate to="/admin/publishing/overview" replace />} />
+            <Route path="publishing/overview" element={<PubOverview />} />
+            <Route path="publishing/requests" element={<PubRequests />} />
+            <Route path="publishing/requests/:id" element={<PubRequestDetail />} />
+            <Route path="publishing/quotes" element={<PubQuotes />} />
+            <Route path="publishing/quotes/:id" element={<PubQuoteDetail />} />
+            <Route path="publishing/projects" element={<PubProjects />} />
+            <Route path="publishing/projects/:id" element={<PubProjectDetail />} />
+
+            <Route path="publishing/content" element={<PubContent />} />
+            <Route path="publishing/samples" element={<PubSamples />} />
+            <Route path="publishing/settings" element={<PubSettings />} />
+            <Route path="publishing/catalogue" element={<PubCatalogue />} />
+            <Route path="publishing/catalogue/:id" element={<PubCatalogueDetail />} />
+            <Route path="publishing/sellers" element={<PubSellers />} />
+            <Route path="publishing/sellers/:id" element={<PubSellerDetail />} />
+            <Route path="publishing/orders" element={<PubOrders />} />
+            <Route path="publishing/orders/:id" element={<PubOrderDetail />} />
+            <Route path="publishing/payouts" element={<PubPayouts />} />
+            <Route path="publishing/drm" element={<Navigate to="/admin/publishing/drm/overview" replace />} />
+            <Route path="publishing/drm/overview" element={<PubDrmOverview />} />
+            <Route path="publishing/drm/packages" element={<PubDrmPackages />} />
+            <Route path="publishing/drm/packages/:id" element={<PubDrmPackageDetail />} />
+            <Route path="publishing/drm/versions/:id" element={<PubDrmVersionDetail />} />
+            <Route path="publishing/drm/devices" element={<PubDrmDevices />} />
+            <Route path="publishing/drm/audit" element={<PubDrmAudit />} />
 
             {/* /admin/events */}
             <Route

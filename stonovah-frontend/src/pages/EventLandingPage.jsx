@@ -62,7 +62,7 @@ export default function EventLandingPageContent() {
     .filter((e) => `${e.title} ${e.venue || ''} ${e.organizer?.name || ''}`.toLowerCase().includes(searchQuery.trim().toLowerCase()));
 
   return (
-    <main className="relative min-h-screen bg-[#0a0a0a] font-sans text-white antialiased selection:bg-red-600 selection:text-white">
+    <main className="relative min-h-screen bg-brand-black font-sans text-white antialiased selection:bg-red-600 selection:text-white">
       <Navbar />
 
       {/* 1. HERO */}

@@ -7,7 +7,7 @@ import Footer from '../../components/Footer/Footer';
 
 export default function AuthShell({ title, intro, children }) {
   return (
-    <div className="min-h-screen bg-[#FFBF00] text-black font-sans flex flex-col selection:bg-black selection:text-[#FFBF00]">
+    <div className="min-h-screen bg-brand-black text-white font-sans flex flex-col selection:bg-black selection:text-[#FFBF00]">
       <Navbar />
       <main className="flex-1 w-full max-w-xl mx-auto p-4 md:p-8 flex items-center">
         <motion.div

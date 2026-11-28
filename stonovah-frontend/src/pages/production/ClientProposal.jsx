@@ -17,7 +17,7 @@ function Banner({ p }) {
     ACCEPTED: { I: FiCheckCircle, cls: 'border-green-500/30 bg-green-500/10 text-green-200', t: `You accepted this proposal${p.respondedAt ? ` on ${fmtDate(p.respondedAt)}` : ''}. Your producer will contact you shortly to begin mobilization.` },
     DECLINED: { I: FiXCircle, cls: 'border-white/15 bg-white/5 text-white/70', t: `This proposal was declined${p.respondedAt ? ` on ${fmtDate(p.respondedAt)}` : ''}. Contact us if you would like a revised version.` },
   };
-  const b = map[p.status] ?? (p.expired || p.status === 'EXPIRED' ? { I: FiClock, cls: 'border-amber-500/30 bg-amber-500/10 text-amber-200', t: 'This proposal has expired. Please contact the production desk for a refreshed proposal.' } : null);
+  const b = map[p.status] ?? (p.expired || p.status === 'EXPIRED' ? { I: FiClock, cls: 'border-amber-500/30 bg-brand-black text-amber-200', t: 'This proposal has expired. Please contact the production desk for a refreshed proposal.' } : null);
   if (!b) return null;
   return <div className={`mt-8 flex items-start gap-3 rounded-lg border p-4 text-sm ${b.cls}`}><b.I className="mt-0.5 shrink-0" /> {b.t}</div>;
 }

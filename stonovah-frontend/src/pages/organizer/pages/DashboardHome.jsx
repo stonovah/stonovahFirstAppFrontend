@@ -13,10 +13,10 @@ const money = (kobo) => formatNaira(koboToNaira(kobo));
 const PAGE = 8;
 
 const STATUS_BADGE = {
-  LIVE: 'bg-[#FFBF00] text-black',
+  LIVE: 'bg-brand-black text-[#FFBF00] border border-[#FFBF00]/40',
   DRAFT: 'bg-neutral-700 text-white',
   PENDING: 'bg-red-600 text-white',
-  UNPUBLISHED: 'bg-amber-600 text-white',
+  UNPUBLISHED: 'bg-brand-black text-amber-300 border border-amber-500/40',
   ENDED: 'bg-neutral-800 text-neutral-300',
 };
 
@@ -109,7 +109,7 @@ export default function DashboardHome({ onScan, onEdit, onCreate }) {
     <>
       {/* HEADER */}
       <div className="bg-black text-white p-6 md:p-8 rounded-2xl border border-black shadow-2xl relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-[#FFBF00]/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute top-0 right-0 w-96 h-96 bg-brand-black rounded-full blur-3xl pointer-events-none" />
         <div className="flex flex-wrap items-center gap-2 mb-3 text-[10px] font-mono font-bold">
           {event && <span className={`px-2.5 py-0.5 rounded uppercase ${STATUS_BADGE[event.status] || ''}`}>{event.status === 'LIVE' ? '● LIVE & SELLING' : event.status}</span>}
           <select value={eventId} onChange={(e) => setEventId(e.target.value)} className="bg-neutral-900 border border-neutral-700 text-neutral-200 rounded px-2 py-1 max-w-xs">
@@ -199,7 +199,7 @@ export default function DashboardHome({ onScan, onEdit, onCreate }) {
           <span className="text-[11px]">Showing {att.meta.total ? (page - 1) * PAGE + 1 : 0}–{Math.min(page * PAGE, att.meta.total)} of {att.meta.total.toLocaleString()}</span>
           <div className="flex items-center gap-1">
             <button type="button" disabled={page === 1} onClick={() => setPage((p) => p - 1)} className="p-2 rounded bg-neutral-900 border border-neutral-800 hover:bg-neutral-800 text-neutral-300 disabled:opacity-40 cursor-pointer"><FiChevronLeft /></button>
-            <span className="px-3 py-1 rounded bg-[#FFBF00] text-black font-bold">{page}</span>
+            <span className="px-3 py-1 rounded bg-brand-black text-[#FFBF00] border border-[#FFBF00]/40 font-bold">{page}</span>
             <span className="px-1 text-neutral-500">/ {att.meta.pages}</span>
             <button type="button" disabled={page >= att.meta.pages} onClick={() => setPage((p) => p + 1)} className="p-2 rounded bg-neutral-900 border border-neutral-800 hover:bg-neutral-800 text-neutral-300 disabled:opacity-40 cursor-pointer"><FiChevronRight /></button>
           </div>

@@ -58,7 +58,19 @@ export default function ProdPast() {
   const s = stats.data;
   const reset = () => setPage(1);
   const refresh = () => { list.reload(); stats.reload(); };
-  const act = async (fn, msg) => { try { await fn(); if (msg) toast.success(msg); refresh(); } catch (e) { toast.error(apiErrorMessage(e)); } };
+  const patchRow = (id, value) => list.setData((current) => ({ ...current, data: (current?.data ?? []).map((p) => (p.id === id ? { ...p, ...value } : p)) }));
+  const toggleLive = async (p, visible) => {
+    patchRow(p.id, visible ? { status: 'PUBLISHED' } : { status: 'HIDDEN', isFeatured: false, featuredRank: null });
+    try { await A.setPastVisibility(p.id, visible); toast.success(visible ? 'Published' : 'Hidden'); refresh(); }
+    catch (e) { patchRow(p.id, { status: p.status, isFeatured: p.isFeatured, featuredRank: p.featuredRank }); toast.error(apiErrorMessage(e)); }
+  };
+  const toggleFeatured = async (p) => {
+    const featured = !p.isFeatured;
+    const featuredRank = featured ? (p.featuredRank ?? rows.filter((x) => x.isFeatured).length + 1) : null;
+    patchRow(p.id, { isFeatured: featured, featuredRank });
+    try { await A.setPastFeatured(p.id, { featured }); toast.success(featured ? 'Added to hero' : 'Removed from hero'); refresh(); }
+    catch (e) { patchRow(p.id, { isFeatured: p.isFeatured, featuredRank: p.featuredRank }); toast.error(apiErrorMessage(e)); }
+  };
 
   return (
     <>
@@ -107,9 +119,9 @@ export default function ProdPast() {
                 <div className="flex flex-wrap gap-1.5">{p.services.slice(0, 4).map((x) => <Pill key={x.id}>{x.name}</Pill>)}{p.services.length > 4 && <Pill>+{p.services.length - 4}</Pill>}</div>
                 {p.highlight && <p className="flex items-center gap-2 text-[11px] text-red-300"><FiAward className="shrink-0" /> {p.highlight}</p>}
                 <div className="mt-auto flex items-center gap-3 border-t border-white/5 pt-3">
-                  <Toggle on={p.status === 'PUBLISHED'} label="Live" disabled={!can.write} onChange={(v) => act(() => A.setPastVisibility(p.id, v), v ? 'Published' : 'Hidden')} />
+                  <Toggle on={p.status === 'PUBLISHED'} label="Live" disabled={!can.write} onChange={(v) => toggleLive(p, v)} />
                   <span className="text-[10px] font-bold uppercase text-white/45">{p.status === 'PUBLISHED' ? 'Live' : 'Off'}</span>
-                  <button type="button" disabled={!can.write || p.status !== 'PUBLISHED'} title={p.status === 'PUBLISHED' ? 'Toggle hero slot' : 'Publish first'} onClick={() => act(() => A.setPastFeatured(p.id, { featured: !p.isFeatured }), p.isFeatured ? 'Removed from hero' : 'Added to hero')}
+                  <button type="button" disabled={!can.write || p.status !== 'PUBLISHED'} title={p.status === 'PUBLISHED' ? 'Toggle hero slot' : 'Publish first'} onClick={() => toggleFeatured(p)}
                     className={`cursor-pointer text-lg disabled:cursor-not-allowed disabled:opacity-30 ${p.isFeatured ? 'text-amber-400' : 'text-white/35 hover:text-white'}`}><FiStar /></button>
                   <Link to={`/admin/production/past/${p.id}`} className="ml-auto"><Btn variant="soft" className="px-3 py-1.5">Edit dossier</Btn></Link>
                 </div>

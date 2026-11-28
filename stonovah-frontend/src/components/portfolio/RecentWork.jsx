@@ -14,7 +14,7 @@ export function WorkCard({ p, index = 0 }) {
       <Link to={`/events/past/${p.id}`} className="block h-full bg-[#111111] text-white rounded-2xl overflow-hidden border border-black/20 shadow-2xl group">
         <div className="h-48 relative overflow-hidden bg-black">
           <Media url={coverOf(p)} alt={p.eventName} className="w-full h-full object-cover group-hover:scale-105 transition duration-500 opacity-90" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-linear-to-t from-black/80 via-transparent to-transparent" />
           {p.serviceScope && <span className="absolute top-3 left-3 bg-[#E50914] text-white text-[9px] font-mono font-bold px-2.5 py-1 rounded uppercase">{p.serviceScope}</span>}
           {p.year && <span className="absolute bottom-3 right-3 bg-black/80 text-[#FFBF00] text-[10px] font-mono font-bold px-2 py-0.5 rounded border border-neutral-700">{p.year}</span>}
         </div>
@@ -42,9 +42,9 @@ export default function RecentWork({
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-10 gap-4">
         <div>
           <span className="text-[10px] font-mono font-bold text-[#E50914] uppercase tracking-widest block mb-1">{eyebrow}</span>
-          <h2 className="text-3xl md:text-5xl font-black uppercase tracking-tight text-[#111111]">{title}</h2>
+          <h2 className="text-3xl md:text-5xl font-black uppercase tracking-tight text-white">{title}</h2>
         </div>
-        <Link to="/events/past" className="text-xs font-mono text-black font-bold underline underline-offset-4 hover:text-red-700 uppercase shrink-0">View all work →</Link>
+        <Link to="/events/past" className="text-xs font-mono text-white font-bold underline underline-offset-4 hover:text-[#FFBF00] uppercase shrink-0">View all work →</Link>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {items.map((p, i) => <WorkCard key={p.id} p={p} index={i} />)}

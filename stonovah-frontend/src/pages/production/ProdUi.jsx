@@ -80,8 +80,8 @@ export function ErrorBox({ message, onRetry }) {
 
 export function EmptyState({ icon: IconC = FiInbox, title, message, action, className = '' }) {
   return (
-    <div className={`flex flex-col items-center justify-center rounded-xl border border-dashed border-white/10 bg-white/[0.02] px-6 py-14 text-center ${className}`}>
-      <div className="flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-white/[0.04]">
+    <div className={`flex flex-col items-center justify-center rounded-xl border border-dashed border-white/10 bg-white/2 px-6 py-14 text-center ${className}`}>
+      <div className="flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-white/4">
         <IconC className="text-xl text-white/40" />
       </div>
       <h3 className="mt-5 text-base font-bold">{title}</h3>

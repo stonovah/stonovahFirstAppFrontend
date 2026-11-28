@@ -1,5 +1,6 @@
 // src/pages/admin/pages/PastEvents.jsx
 import React, { useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { FiSearch, FiPlus, FiSave, FiCheckCircle, FiArrowLeft, FiUpload, FiTrash2, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
@@ -145,9 +146,11 @@ function Editor({ entry, onClose, onChanged }) {
 }
 
 export default function PastEvents() {
+  const location = useLocation();
+  const incoming = location.state?.pastEvent;
   const [tab, setTab] = useState('all');
   const [q, setQ] = useState('');
-  const [editing, setEditing] = useState(null); // null | 'new' | entry
+  const [editing, setEditing] = useState(incoming || null); // null | 'new' | entry
   const list = useLoad(() => adminApi.pastEvents.list());
   const all = list.data || [];
   const counts = { all: all.length, PUBLISHED: all.filter((p) => p.status === 'PUBLISHED').length, DRAFT: all.filter((p) => p.status === 'DRAFT').length };

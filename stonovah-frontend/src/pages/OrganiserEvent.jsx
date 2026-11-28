@@ -21,7 +21,7 @@ const STATUS = {
   DRAFT:       { label: 'DRAFT',          badge: 'bg-neutral-800 text-neutral-300 border-neutral-700',      tag: 'bg-neutral-800 text-white',    tagText: 'DRAFT' },
   PENDING:     { label: 'PENDING REVIEW', badge: 'bg-red-500/20 text-red-400 border-red-500/30',            tag: 'bg-red-600 text-white',        tagText: 'UNDER STONOVAH REVIEW' },
   LIVE:        { label: 'LIVE',           badge: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30', tag: 'bg-emerald-600 text-white',   tagText: 'ON SALE' },
-  UNPUBLISHED: { label: 'UNPUBLISHED',    badge: 'bg-amber-500/20 text-amber-400 border-amber-500/30',      tag: 'bg-amber-600 text-white',      tagText: 'TAKEN OFFLINE' },
+  UNPUBLISHED: { label: 'UNPUBLISHED',    badge: 'bg-brand-black text-amber-400 border-amber-500/30',      tag: 'bg-brand-black text-white border border-amber-500/30',      tagText: 'TAKEN OFFLINE' },
   ENDED:       { label: 'ENDED',          badge: 'bg-neutral-800 text-neutral-400 border-neutral-700',      tag: 'bg-neutral-900 text-neutral-400', tagText: 'CONCLUDED' },
 };
 
@@ -302,20 +302,20 @@ export default function OrganiserEvent({ onCreate, onEdit, onNavigate, onScan })
       <motion.div initial="hidden" animate="visible" variants={staggerContainer} className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b-2 border-black/20 pb-6">
         <motion.div variants={fadeInUp}>
           <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-3xl md:text-4xl font-black uppercase tracking-tight text-black">My Events</h1>
+            <h1 className="text-3xl md:text-4xl font-black uppercase tracking-tight text-white">My Events</h1>
             <span className="bg-black text-[#FFBF00] font-mono text-xs font-bold px-2.5 py-1 rounded-full">
               {list.length} Production{list.length === 1 ? '' : 's'}
             </span>
           </div>
-          <p className="text-xs font-medium text-black/80 max-w-xl mt-1">
+          <p className="text-xs font-medium text-white/80 max-w-xl mt-1">
             Manage, publish, and track admissions across your drafts, pending, live and past productions.
           </p>
         </motion.div>
 
         <motion.div variants={fadeInUp} className="flex items-center gap-3 shrink-0">
           {orgName && (
-            <div className="bg-black/10 px-3 py-2 rounded-xl border border-black/20 text-xs font-mono font-bold text-black flex flex-col">
-              <span className="text-[9px] text-black/60 uppercase">ORGANIZER</span>
+            <div className="bg-white/5 px-3 py-2 rounded-xl border border-white/20 text-xs font-mono font-bold text-white flex flex-col">
+              <span className="text-[9px] text-white/60 uppercase">ORGANIZER</span>
               <span>{orgName}</span>
             </div>
           )}
@@ -385,7 +385,7 @@ export default function OrganiserEvent({ onCreate, onEdit, onNavigate, onScan })
               return (
                 <button
                   key={name} type="button" onClick={() => setTab(status)}
-                  className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 font-bold transition cursor-pointer ${active ? 'bg-[#FFBF00] text-black' : 'bg-neutral-900 text-neutral-400 hover:text-white'}`}
+                  className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 font-bold transition cursor-pointer ${active ? 'bg-brand-black text-white border border-[#FFBF00]' : 'bg-neutral-900 text-neutral-400 hover:text-white border border-transparent'}`}
                 >
                   <span>{name}</span>
                   <span className={`text-[10px] px-1.5 rounded ${active ? 'bg-black text-[#FFBF00]' : 'bg-neutral-800 text-neutral-300'}`}>{count}</span>
@@ -462,5 +462,5 @@ export default function OrganiserEvent({ onCreate, onEdit, onNavigate, onScan })
     </div>
   );
 
-  return standalone ? <div className="min-h-screen bg-[#FFBF00] text-black font-sans p-4 md:p-8 selection:bg-black selection:text-[#FFBF00]">{body}</div> : <div className="text-black font-sans">{body}</div>;
+  return standalone ? <div className="min-h-screen bg-brand-black text-white font-sans p-4 md:p-8 selection:bg-black selection:text-[#FFBF00]">{body}</div> : <div className="text-white font-sans">{body}</div>;
 }

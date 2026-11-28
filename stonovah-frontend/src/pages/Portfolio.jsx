@@ -27,13 +27,13 @@ export default function Portfolio() {
     .filter((p) => !needle || `${p.eventName} ${p.client || ''} ${p.location || ''}`.toLowerCase().includes(needle));
 
   return (
-    <main className="min-h-screen bg-[#FFBF00] text-[#111111] font-sans antialiased selection:bg-[#E50914] selection:text-white">
+    <main className="min-h-screen bg-brand-black text-white font-sans antialiased selection:bg-[#E50914] selection:text-white">
       <Navbar />
       <section className="px-6 pt-12 pb-8 max-w-7xl mx-auto">
         <motion.div initial={{ opacity: 0, y: 25 }} animate={{ opacity: 1, y: 0 }} className="max-w-3xl">
           <span className="text-xs font-mono font-bold text-[#E50914] tracking-widest block mb-2 uppercase">PROVEN RECORD</span>
           <h1 className="text-4xl sm:text-6xl font-black uppercase tracking-tight leading-[0.95] mb-4">PAST EVENTS <br /><span className="text-[#E50914]">& PRODUCTIONS</span></h1>
-          <p className="text-xs sm:text-sm text-neutral-900 font-medium leading-relaxed">A look at productions Stonovah has delivered for clients and partners.</p>
+          <p className="text-xs sm:text-sm text-neutral-300 font-medium leading-relaxed">A look at productions Stonovah has delivered for clients and partners.</p>
         </motion.div>
       </section>
 
@@ -47,15 +47,15 @@ export default function Portfolio() {
           <select value={year} onChange={(e) => setYear(e.target.value)} className={sel} aria-label="Year"><option value="">All years</option>{years.map((y) => <option key={y}>{y}</option>)}</select>
         </div>
 
-        {loading && <p className="text-xs font-mono font-bold text-black/70 uppercase">Loading…</p>}
-        {error && <p className="text-xs font-mono font-bold text-red-800">{error}</p>}
+        {loading && <p className="text-xs font-mono font-bold text-white/70 uppercase">Loading…</p>}
+        {error && <p className="text-xs font-mono font-bold text-red-400">{error}</p>}
         {!loading && !error && (
           <>
-            <p className="text-xs font-mono font-bold text-black/70 uppercase mb-4">{list.length} production{list.length === 1 ? '' : 's'}</p>
+            <p className="text-xs font-mono font-bold text-white/70 uppercase mb-4">{list.length} production{list.length === 1 ? '' : 's'}</p>
             {list.length ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">{list.map((p, i) => <WorkCard key={p.id} p={p} index={i % 6} />)}</div>
             ) : (
-              <p className="text-xs font-mono font-bold text-black/70 uppercase">{all.length ? 'Nothing matches your search.' : 'Our portfolio is being updated. Check back soon.'}</p>
+              <p className="text-xs font-mono font-bold text-white/70 uppercase">{all.length ? 'Nothing matches your search.' : 'Our portfolio is being updated. Check back soon.'}</p>
             )}
           </>
         )}

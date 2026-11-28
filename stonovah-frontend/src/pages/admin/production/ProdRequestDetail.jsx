@@ -146,7 +146,7 @@ export default function ProdRequestDetail() {
           {r.crewRoles.length > 0 && (
             <Card index={4} className="space-y-3 p-6">
               <div className="flex items-center justify-between"><h2 className="text-xl font-black">Requested crew & cast attachments</h2><Pill tone="red">{r.crewRoles.reduce((n, c) => n + c.qty, 0)} headcount</Pill></div>
-              <div className="overflow-x-auto"><table className="w-full min-w-[560px] text-left text-xs">
+              <div className="overflow-x-auto"><table className="w-full min-w-140 text-left text-xs">
                 <thead><tr className={`${mono} text-[9px] text-white/40`}><th className="py-2">Role</th><th>Qty</th><th>Window</th><th>Notes</th></tr></thead>
                 <tbody>{r.crewRoles.map((c) => (
                   <tr key={c.id} className="border-t border-white/5 align-top"><td className="py-3 pr-3 font-bold">{c.role}</td><td className="pr-3">{c.qty}</td>

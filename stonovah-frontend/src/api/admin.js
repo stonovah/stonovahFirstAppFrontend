@@ -21,6 +21,7 @@ export const adminApi = {
     approve: (id, b) => api.post(`/api/admin/events/${id}/approve`, b).then(data),
     reject: (id, b) => api.post(`/api/admin/events/${id}/reject`, b).then(data),
     unpublish: (id, b) => api.post(`/api/admin/events/${id}/unpublish`, b).then(data),
+    convertToPastEvent: (id) => api.post(`/api/admin/events/${id}/convert-to-past-event`).then(data),
     stats: (id) => api.get(`/api/admin/events/${id}/stats`).then(data),
     attendees: (id, p) => api.get(`/api/admin/events/${id}/attendees`, { params: clean(p) }).then(body),
     exportAttendees: (id) => download(`/api/admin/events/${id}/attendees/export`, {}, 'attendees.csv'),

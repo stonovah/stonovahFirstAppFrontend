@@ -12,7 +12,7 @@ export default function FeaturedEvents() {
     .sort((a, b) => new Date(a.startAt) - new Date(b.startAt))
     .slice(0, 3);
 
-  if (loading) return <p className="text-xs font-mono font-bold text-black/70 uppercase">Loading events…</p>;
+  if (loading) return <p className="text-xs font-mono font-bold text-white/70 uppercase">Loading events…</p>;
   if (error || !items.length) {
     return (
       <div className="bg-[#111111] text-white p-8 rounded-2xl text-center space-y-3">

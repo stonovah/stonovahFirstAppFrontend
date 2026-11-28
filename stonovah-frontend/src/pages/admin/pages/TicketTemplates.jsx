@@ -208,9 +208,12 @@ export default function TicketTemplates() {
     return <Editor initial={editing.id ? editing : null} eventCount={editing.eventCount || 0} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); list.reload(); }} />;
   }
 
+  const patch = (id, value) => list.setData((current = []) => current.map((x) => (x.id === id ? { ...x, isActive: value } : x)));
   const toggle = async (t) => {
-    try { await adminApi.templates.setActive(t.id, !t.isActive); toast.success(t.isActive ? 'Template unpublished' : 'Template published'); list.reload(); }
-    catch (e) { toast.error(apiErrorMessage(e)); }
+    const next = !t.isActive;
+    patch(t.id, next);
+    try { await adminApi.templates.setActive(t.id, next); toast.success(next ? 'Template published' : 'Template unpublished'); list.reload(); }
+    catch (e) { patch(t.id, t.isActive); toast.error(apiErrorMessage(e)); }
   };
 
   return (

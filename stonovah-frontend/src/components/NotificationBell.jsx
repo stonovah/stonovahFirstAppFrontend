@@ -1,5 +1,6 @@
 // src/components/NotificationBell.jsx
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { FiBell, FiCheck } from 'react-icons/fi';
 import { notificationsApi } from '../api/settings';
 
@@ -9,6 +10,9 @@ const TAB = {
   EVENT_APPROVED: 'My Events', EVENT_REJECTED: 'My Events', EVENT_UNPUBLISHED: 'My Events',
   PAYOUT_PAID: 'Payouts & Revenue', REFUND_UPDATED: 'Attendees & Orders',
   TEAM_MEMBER_JOINED: 'Settings', ACCOUNT_STATUS_CHANGED: 'Settings', KYC_VERIFIED: 'Settings', KYC_REJECTED: 'Settings',
+  PUBLISHING_SALE: 'Sales', PUBLISHING_REFUND: 'Sales',
+  PUBLISHING_PAYOUT_GENERATED: 'Payouts', PUBLISHING_PAYOUT_PAID: 'Payouts', PUBLISHING_PAYOUT_HELD: 'Payouts', PUBLISHING_PAYOUT_RELEASED: 'Payouts',
+  PUBLISHING_BOOK: 'Books', PUBLISHING_KYC: 'Profile', PUBLISHING_SELLER: 'Profile',
 };
 
 const ago = (iso) => {
@@ -24,7 +28,9 @@ export default function NotificationBell({ onNavigate }) {
   const [open, setOpen] = useState(false);
   const [count, setCount] = useState(0);
   const [items, setItems] = useState(null);
-  const box = useRef(null);
+  const [position, setPosition] = useState({ left: 0, top: 0, width: 320 });
+  const buttonRef = useRef(null);
+  const menuRef = useRef(null);
 
   const refreshCount = useCallback(() => notificationsApi.unread().then(setCount).catch(() => {}), []);
   useEffect(() => {
@@ -33,13 +39,36 @@ export default function NotificationBell({ onNavigate }) {
     return () => clearInterval(id);
   }, [refreshCount]);
 
+  const placeMenu = useCallback(() => {
+    const rect = buttonRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const width = Math.min(320, Math.max(200, window.innerWidth - 16));
+    const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
+    const top = Math.max(8, Math.min(rect.bottom + 8, window.innerHeight - 440));
+    setPosition({ left, top, width });
+  }, []);
+
   useEffect(() => {
     if (!open) return undefined;
+    placeMenu();
     notificationsApi.list(20).then(setItems).catch(() => setItems([]));
-    const onDown = (e) => { if (box.current && !box.current.contains(e.target)) setOpen(false); };
+    const onDown = (e) => {
+      if (buttonRef.current?.contains(e.target) || menuRef.current?.contains(e.target)) return;
+      setOpen(false);
+    };
+    const onViewportChange = (e) => {
+      if (e.type === 'scroll' && menuRef.current?.contains(e.target)) return;
+      setOpen(false);
+    };
     document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
-  }, [open]);
+    window.addEventListener('resize', onViewportChange);
+    window.addEventListener('scroll', onViewportChange, true);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      window.removeEventListener('resize', onViewportChange);
+      window.removeEventListener('scroll', onViewportChange, true);
+    };
+  }, [open, placeMenu]);
 
   const openItem = async (n) => {
     if (!n.isRead) {
@@ -57,14 +86,14 @@ export default function NotificationBell({ onNavigate }) {
   };
 
   return (
-    <div ref={box} className="relative">
-      <button type="button" aria-label="Notifications" onClick={() => setOpen((o) => !o)} className="relative w-8 h-8 rounded-lg bg-black/10 hover:bg-black/20 flex items-center justify-center cursor-pointer text-black">
+    <>
+      <button ref={buttonRef} type="button" aria-label="Notifications" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="relative w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center cursor-pointer text-white">
         <FiBell />
         {count > 0 && <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-red-600 text-white text-[9px] font-bold flex items-center justify-center">{count > 9 ? '9+' : count}</span>}
       </button>
 
-      {open && (
-        <div className="absolute left-0 top-full mt-2 w-80 max-w-[85vw] z-50 bg-black text-white rounded-2xl border border-neutral-800 shadow-2xl font-mono overflow-hidden">
+      {open && createPortal(
+        <div ref={menuRef} style={position} className="fixed z-[100] bg-black text-white rounded-2xl border border-neutral-800 shadow-2xl font-mono overflow-hidden">
           <div className="flex items-center justify-between px-4 py-3 border-b border-neutral-800">
             <b className="text-xs uppercase tracking-wider">Notifications</b>
             {count > 0 && <button type="button" onClick={readAll} className="text-[10px] font-bold text-[#FFBF00] hover:text-white cursor-pointer flex items-center gap-1"><FiCheck /> Mark all read</button>}
@@ -85,8 +114,9 @@ export default function NotificationBell({ onNavigate }) {
               </button>
             ))}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
-    </div>
+    </>
   );
 }

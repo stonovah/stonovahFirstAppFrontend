@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import * as P from '../../api/production';
 import { apiErrorMessage } from '../../lib/api';
@@ -34,13 +34,14 @@ export function ProductionProvider({ children }) {
   }, []);
 
   const run = useCallback(
-    async (fn, ok) => {
+    async (fn, ok, rollback) => {
       try {
         const p = await fn(await ensureToken());
         setPkg(p);
         if (ok) toast.success(ok);
         return p;
       } catch (e) {
+        rollback?.();
         if (e?.response?.status === 404 && /package/i.test(e.response?.data?.message ?? '')) {
           pkgStore.clear();
           setPkg(null);
@@ -52,29 +53,58 @@ export function ProductionProvider({ children }) {
     [ensureToken]
   );
 
-  const value = useMemo(
-    () => ({
-      options, types: types.length ? types : DEFAULT_TYPES, typesLoaded, pkg,
-      count: pkg?.itemCount ?? 0,
-      has: (serviceId) => !!pkg?.items?.some((i) => i.serviceId === serviceId),
-      addService: (serviceId, extra = {}) => run((t) => P.addPackageItem(t, { serviceId, ...extra }), 'Added to your package'),
-      removeService: (serviceId) => run((t) => P.removePackageItem(t, serviceId), 'Removed from your package'),
-      clearPackage: () => run((t) => P.clearPackage(t), 'Package cleared'),
-      updatePackage: (body) => run((t) => P.patchPackage(t, body)),
-      packageToken: () => pkgStore.get(),
-            adoptPackage: async (token) => {
-        try {
-          const p = await P.getPackage(token);
-          pkgStore.set(token);
-          setPkg(p);
-          return p;
-        } catch {
-          toast.error('That package link is no longer valid.');
-          return null;
-        }
-      },
-    }),
-    [options, types, typesLoaded, pkg, run]
-  );
+  const addService = (serviceId, extra = {}) => {
+    const previous = pkg;
+    const item = { serviceId, ...extra };
+    setPkg((current) => {
+      const items = current?.items ?? [];
+      const next = [...items.filter((i) => i.serviceId !== serviceId), item];
+      return current
+        ? { ...current, items: next, itemCount: next.length }
+        : { token: pkgStore.get() ?? '', items: next, itemCount: next.length, mode: 'MODULAR', estimate: null };
+    });
+    return run((t) => P.addPackageItem(t, { serviceId, ...extra }), 'Added to your package', () => setPkg(previous));
+  };
+  const removeService = (serviceId) => {
+    const previous = pkg;
+    setPkg((current) => {
+      if (!current) return current;
+      const next = (current.items ?? []).filter((i) => i.serviceId !== serviceId);
+      return { ...current, items: next, itemCount: next.length };
+    });
+    return run((t) => P.removePackageItem(t, serviceId), 'Removed from your package', () => setPkg(previous));
+  };
+  const clearPackage = () => {
+    const previous = pkg;
+    setPkg((current) => (current ? { ...current, items: [], itemCount: 0 } : current));
+    return run((t) => P.clearPackage(t), 'Package cleared', () => setPkg(previous));
+  };
+  const updatePackage = (body) => {
+    const previous = pkg;
+    setPkg((current) => (current ? { ...current, ...body } : current));
+    return run((t) => P.patchPackage(t, body), undefined, () => setPkg(previous));
+  };
+
+  const value = {
+    options, types: types.length ? types : DEFAULT_TYPES, typesLoaded, pkg,
+    count: pkg?.itemCount ?? 0,
+    has: (serviceId) => !!pkg?.items?.some((i) => i.serviceId === serviceId),
+    addService,
+    removeService,
+    clearPackage,
+    updatePackage,
+    packageToken: () => pkgStore.get(),
+    adoptPackage: async (token) => {
+      try {
+        const p = await P.getPackage(token);
+        pkgStore.set(token);
+        setPkg(p);
+        return p;
+      } catch {
+        toast.error('That package link is no longer valid.');
+        return null;
+      }
+    },
+  };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

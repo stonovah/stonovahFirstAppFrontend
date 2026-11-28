@@ -6,8 +6,10 @@ let onAuthFailure = () => {};
 export const setAccessToken = (t) => { accessToken = t; };
 export const setAuthFailureHandler = (fn) => { onAuthFailure = fn; };
 
+const baseURL = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_URL || 'https://stonovah-api-staging.onrender.com');
+
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'https://stonovah-api-staging.onrender.com',
+  baseURL,
   withCredentials: true, // sends/receives the refreshToken cookie
 });
 

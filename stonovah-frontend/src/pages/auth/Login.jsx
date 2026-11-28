@@ -42,7 +42,7 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FFBF00] text-black font-sans flex flex-col selection:bg-black selection:text-[#FFBF00]">
+    <div className="min-h-screen bg-brand-black text-white font-sans flex flex-col selection:bg-black selection:text-[#FFBF00]">
       <Navbar />
       <main className="flex-1 w-full max-w-xl mx-auto p-4 md:p-8 flex items-center">
         <motion.form
@@ -56,8 +56,7 @@ export default function Login() {
             </span>
             <h1 className="text-4xl font-black font-sans tracking-tight leading-none">Sign In</h1>
             <p className="text-xs text-neutral-400 leading-relaxed">
-              Organizers and Stonovah administrators sign in here. You will be taken to the right console automatically.
-            </p>
+              Readers, organizers, authors and Stonovah administrators sign in here. You will be taken to the right place automatically.</p>
 
             {location.state?.message && (
             <p className="text-xs text-emerald-300 bg-emerald-950/40 border border-emerald-900 rounded-lg px-3 py-2">{location.state.message}</p>
@@ -105,8 +104,18 @@ export default function Login() {
             </motion.button>
 
             <p className="text-[11px] text-neutral-400">
+              Buying books?{' '}
+              <Link to={ROUTES.customerRegister} className="text-[#FFBF00] font-bold hover:underline">Create a reader account</Link>
+            </p>
+
+            <p className="text-[11px] text-neutral-400">
               New organizer?{' '}
               <Link to={ROUTES.organizerRegister} className="text-[#FFBF00] font-bold hover:underline">Create an organizer account</Link>
+            </p>
+
+            <p className="text-[11px] text-neutral-400">
+              Selling books?{' '}
+              <Link to={ROUTES.sellerRegister} className="text-[#FFBF00] font-bold hover:underline">Create a seller account</Link>
             </p>
           </div>
         </motion.form>

@@ -319,14 +319,14 @@ export default function SubmittedForReview({
       <div className="space-y-4">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-2">
           <div>
-            <span className="text-[10px] font-mono font-bold text-black/70 uppercase tracking-widest block">
+            <span className="text-[10px] font-mono font-bold text-white/70 uppercase tracking-widest block">
               GROUNDWORK LOGISTICS
             </span>
-            <h2 className="text-3xl md:text-4xl font-black uppercase tracking-tight text-black font-sans">
+            <h2 className="text-3xl md:text-4xl font-black uppercase tracking-tight text-white font-sans">
               What You Can Do While Review Is Pending
             </h2>
           </div>
-          <p className="text-xs font-mono text-black/80 md:max-w-xs md:text-right">
+          <p className="text-xs font-mono text-white/80 md:max-w-xs md:text-right">
             Zero downtime: prepare production operations ahead of ticket launch.
           </p>
         </div>
