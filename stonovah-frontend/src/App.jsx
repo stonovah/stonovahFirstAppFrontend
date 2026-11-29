@@ -211,6 +211,7 @@ export default function App() {
           <Route path="store/return/:token" element={<StorePaymentReturn />} />
           <Route path="account/register" element={<CustomerRegister />} />
           <Route path="library" element={<RequireRole role="CUSTOMER"><CustomerLibrary /></RequireRole>} />
+          <Route path="library/archive" element={<RequireRole role="CUSTOMER"><CustomerLibrary archived /></RequireRole>} />
           <Route path="library/claim" element={<RequireRole role="CUSTOMER"><CustomerClaim /></RequireRole>} />
           <Route path="sell" element={<SellPage />} />
           <Route path="sell/register" element={<SellerRegister />} />

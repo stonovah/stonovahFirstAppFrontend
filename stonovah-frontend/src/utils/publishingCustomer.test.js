@@ -14,6 +14,8 @@ import {
   isInactiveAccount,
   retrySeconds,
   normalizeLibrary,
+  libraryArchiveParams,
+  removeLibraryRow,
   readingAccess,
   normalizeDrmPreparationStatus,
   drmPreparationMessage,
@@ -279,4 +281,29 @@ test('customer DRM status is derived from the protected library for a specific f
   assert.equal(customerDrmPreparationStatus(items, row, 'PDF'), 'ACTIVE');
   assert.equal(customerDrmPreparationStatus(items, row, 'EPUB'), 'BUILDING');
   assert.equal(customerDrmPreparationStatus([], row, 'EPUB'), 'BUILDING');
+});
+
+test('library normalization preserves archive state without changing purchase status', () => {
+  const rows = normalizeLibrary({ data: [
+    { id: 'ent_a', status: 'ACTIVE', archived: true, archivedAt: '2026-02-01T00:00:00.000Z', book: { title: 'Book A', authorName: 'Author' } },
+    { id: 'ent_b', status: 'ACTIVE', archivedAt: null, book: { title: 'Book B', authorName: 'Author' } },
+  ] });
+
+  assert.equal(rows[0].archived, true);
+  assert.equal(rows[0].archivedAt, '2026-02-01T00:00:00.000Z');
+  assert.equal(rows[0].status, 'ACTIVE');
+  assert.equal(rows[1].archived, false);
+  assert.equal(rows[1].archivedAt, null);
+});
+
+test('archive view params and row removal keep library scoping explicit', () => {
+  assert.deepEqual(libraryArchiveParams(false), { archived: false });
+  assert.deepEqual(libraryArchiveParams(true), { archived: true });
+
+  const rows = [{ id: 'ent_a' }, { id: 'ent_b' }];
+  assert.deepEqual(removeLibraryRow(rows, { id: 'ent_a' }).map((row) => row.id), ['ent_b']);
+  assert.deepEqual(removeLibraryRow(rows, { data: { id: 'ent_b' } }).map((row) => row.id), ['ent_a']);
+  assert.deepEqual(removeLibraryRow(rows, {}), rows);
+  assert.deepEqual(rows.map((row) => row.id), ['ent_a', 'ent_b']);
+  assert.equal(ROUTES.customerArchive, '/publishing/library/archive');
 });

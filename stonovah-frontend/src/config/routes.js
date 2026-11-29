@@ -8,6 +8,7 @@ export const ROUTES = {
   sellerHome: '/seller',
   sellerRegister: '/publishing/sell/register',
   customerLibrary: '/publishing/library',
+  customerArchive: '/publishing/library/archive',
   customerRegister: '/publishing/account/register',
   customerClaim: '/publishing/library/claim',
 };

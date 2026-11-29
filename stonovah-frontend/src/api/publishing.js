@@ -27,6 +27,8 @@ export const publishingApi = {
   customer: {
     register: (body) => api.post(`${P}/customer/register`, body).then(data),
     library: (params) => api.get(`${P}/customer/library`, { params: clean(params) }).then(page),
+    archive: (id) => api.post(`${P}/customer/library/${id}/archive`).then(data),
+    restore: (id) => api.post(`${P}/customer/library/${id}/restore`).then(data),
     entitlement: (id) => api.get(`${P}/customer/entitlements/${id}`).then(data),
     requestClaimCode: (body) => api.post(`${P}/customer/purchase-claims/request-code`, body).then(data),
     verifyClaim: (body) => api.post(`${P}/customer/purchase-claims/verify`, body).then(data),

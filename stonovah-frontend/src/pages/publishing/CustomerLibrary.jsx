@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import toast from 'react-hot-toast';
-import { FiAlertTriangle, FiBookOpen, FiCheckCircle, FiClock, FiExternalLink, FiLayers, FiRefreshCw, FiShield } from 'react-icons/fi';
+import { FiAlertTriangle, FiArchive, FiBookOpen, FiCheckCircle, FiClock, FiExternalLink, FiLayers, FiRefreshCw, FiRotateCcw, FiShield } from 'react-icons/fi';
 import { publishingApi } from '../../api/publishing';
 import { drmCustomerApi } from '../../api/drm';
 import { apiErrorMessage } from '../../api/apiClient';
@@ -9,7 +9,9 @@ import { usePubLoad, fmtDate } from '../admin/publishing/pubLive';
 import { Btn, Card, ErrorLine, Eyebrow, Heading, LinkBtn, Loading, mono } from '../admin/publishing/pubUi';
 import { EmptyState } from './pubBits';
 import { Cover } from './storeBits';
-import { drmPreparationSummary, normalizeLibrary, readingAccess } from '../../utils/publishingCustomer';
+import { drmPreparationSummary, libraryArchiveParams, normalizeLibrary, readingAccess, removeLibraryRow } from '../../utils/publishingCustomer';
+import { ConfirmModal } from '../admin/adminBits';
+import { ROUTES } from '../../config/routes';
 import DrmPreparationIndicator from './DrmPreparationIndicator';
 import ProtectedReader from './ProtectedReader';
 
@@ -36,12 +38,14 @@ const formatNames = (formats) => (Array.isArray(formats) ? formats : [])
   .map((format) => format?.format || format)
   .filter(Boolean);
 
-export default function CustomerLibrary() {
-  const library = usePubLoad(() => publishingApi.customer.library(), []);
+export default function CustomerLibrary({ archived = false } = {}) {
+  const library = usePubLoad(() => publishingApi.customer.library(libraryArchiveParams(archived)), [archived]);
   const readerLibrary = usePubLoad(() => drmCustomerApi.library(), []);
   const [busy, setBusy] = useState('');
   const [reading, setReading] = useState(null);
-  const rows = normalizeLibrary(library.data);
+  const [hiddenId, setHiddenId] = useState('');
+  const [confirmRow, setConfirmRow] = useState(null);
+  const rows = removeLibraryRow(normalizeLibrary(library.data), { id: hiddenId });
   const drmItems = readerLibrary.data ?? [];
   const preparation = new Map(rows.map((row) => [row.id, drmPreparationSummary(row, drmItems, readerLibrary.error)]));
   const needsPreparationPolling = rows.some((row) => !row.revoked && preparation.get(row.id)?.shouldPoll);
@@ -73,16 +77,49 @@ export default function CustomerLibrary() {
     }
   };
 
+  const changeArchive = async (row) => {
+    setBusy(row.id);
+    try {
+      const result = archived
+        ? await publishingApi.customer.restore(row.id)
+        : await publishingApi.customer.archive(row.id);
+      setHiddenId(row.id);
+      toast.success(archived ? 'Book restored to your library.' : 'Book moved to Archives.');
+      library.reload();
+      return result;
+    } catch (err) {
+      toast.error(apiErrorMessage(err, archived ? 'We could not restore that book.' : 'We could not archive that book.'));
+      throw err;
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const confirmArchive = async () => {
+    if (!confirmRow) return;
+    try {
+      await changeArchive(confirmRow);
+      setConfirmRow(null);
+    } catch {}
+  };
+
   return (
     <section className="mx-auto max-w-7xl px-6 pt-12">
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div className="max-w-3xl space-y-5">
-          <Eyebrow>Your library</Eyebrow>
-          <Heading className="text-4xl! md:text-5xl!">Books you own</Heading>
-          <p className="text-base leading-relaxed text-white/60">Every ebook bought with this account, with its entitlement status and order history in one place.</p>
+          <Eyebrow>{archived ? 'Archived books' : 'Your library'}</Eyebrow>
+          <Heading className="text-4xl! md:text-5xl!">{archived ? 'Archived books' : 'Books you own'}</Heading>
+          <p className="text-base leading-relaxed text-white/60">
+            {archived
+              ? 'Books you hid from your main library stay here. Your purchase, entitlement, and secure reading access are unchanged.'
+              : 'Every ebook bought with this account, with its entitlement status and order history in one place.'}
+          </p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <LinkBtn to="/publishing/library/claim" variant="outline">Claim a purchase</LinkBtn>
+          {archived
+            ? <LinkBtn to={ROUTES.customerLibrary} variant="outline">Back to library</LinkBtn>
+            : <LinkBtn to={ROUTES.customerArchive} variant="outline">Archived books</LinkBtn>}
+          {!archived && <LinkBtn to={ROUTES.customerClaim} variant="outline">Claim a purchase</LinkBtn>}
           <LinkBtn to="/publishing/store">Browse the store</LinkBtn>
         </div>
       </div>
@@ -93,9 +130,13 @@ export default function CustomerLibrary() {
       {library.data && rows.length === 0 && (
         <div className="mt-10">
           <EmptyState
-            title="Your library is empty"
-            message="Books bought with this account appear here. If you bought before creating an account, claim your purchase instead."
-            action={<LinkBtn to="/publishing/library/claim">Claim a purchase</LinkBtn>}
+            title={archived ? 'No archived books' : 'Your library is empty'}
+            message={archived
+              ? 'Books you archive appear here. Archiving only hides a book from the main library; it does not delete your purchase.'
+              : 'Books bought with this account appear here. If you bought before creating an account, claim your purchase instead.'}
+            action={archived
+              ? <LinkBtn to={ROUTES.customerLibrary}>Back to library</LinkBtn>
+              : <LinkBtn to={ROUTES.customerClaim}>Claim a purchase</LinkBtn>}
           />
         </div>
       )}
@@ -173,6 +214,12 @@ export default function CustomerLibrary() {
                       </Btn>
                     ))}
                     <Btn onClick={() => checkEntitlement(row)} disabled={!!busy} variant="soft" className="w-full px-3! py-1.5! text-[10px]!">{busy === row.id ? 'Checking…' : 'Check status'}</Btn>
+                    <Btn onClick={() => setConfirmRow(row)} disabled={!!busy} variant="soft" className="w-full px-3! py-1.5! text-[10px]!">
+                      {archived ? <FiRotateCcw /> : <FiArchive />}
+                      {busy === row.id
+                        ? (archived ? 'Restoring…' : 'Archiving…')
+                        : (archived ? 'Restore' : 'Archive')}
+                    </Btn>
                     {row.orderToken && <LinkBtn to={`/publishing/store/order/${row.orderToken}`} variant="outline" className="w-full px-3! py-1.5! text-[10px]!"><FiExternalLink /> Order</LinkBtn>}
                   </div>
                 </div>
@@ -190,6 +237,19 @@ export default function CustomerLibrary() {
         <ProtectedReader open onClose={() => setReading(null)} scope="customer" subject={reading.entitlementId}
           format={reading.format} title={reading.title} onVerified={ackForcedUpdate} />
       )}
+      <ConfirmModal
+        open={!!confirmRow}
+        title={archived ? 'Restore this book?' : 'Archive this book?'}
+        confirmLabel={archived ? 'Restore' : 'Archive'}
+        onClose={() => setConfirmRow(null)}
+        onConfirm={confirmArchive}
+      >
+        <p>
+          {archived
+            ? 'This book will return to your main library immediately.'
+            : 'This book will be hidden from your main library and moved to Archives. Archiving does not delete your purchase, change your entitlement, or affect secure reading access.'}
+        </p>
+      </ConfirmModal>
     </section>
   );
 }

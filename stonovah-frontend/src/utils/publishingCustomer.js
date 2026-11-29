@@ -168,6 +168,14 @@ export function claimMessage(kind, error = null) {
   return 'We could not complete that request. Please try again.';
 }
 
+export const libraryArchiveParams = (archived = false) => ({ archived: archived === true });
+
+export function removeLibraryRow(rows, result) {
+  const id = String(result?.id ?? result?.data?.id ?? result?.entitlementId ?? '');
+  if (!id) return rows;
+  return rows.filter((row) => row.id !== id);
+}
+
 const first = (...values) => values.find((value) => value !== undefined && value !== null && value !== '');
 
 const UNAVAILABLE = new Set(['REVOKED', 'REFUNDED', 'EXPIRED', 'CANCELLED', 'CANCELED']);
@@ -183,6 +191,8 @@ export function normalizeLibrary(payload) {
     const order = row.order ?? {};
     const statusValue = String(first(row.status, row.entitlementStatus, order.status, '')).trim().toUpperCase();
     const revoked = UNAVAILABLE.has(statusValue) || row.revoked === true || order.revoked === true;
+    const archivedAt = row.archivedAt ?? book.archivedAt ?? null;
+    const archived = row.archived === true || Boolean(archivedAt);
     return {
       id: first(row.entitlementId, row.id, order.id, `entitlement-${index + 1}`),
       bookId: first(row.bookId, book.id),
@@ -194,6 +204,8 @@ export function normalizeLibrary(payload) {
       reference: first(row.reference, row.orderReference, order.reference),
       status: statusValue || 'UNKNOWN',
       revoked,
+      archived,
+      archivedAt,
       formats: row.formats ?? book.formats ?? [],
       expiresAt: first(row.expiresAt, order.expiresAt),
     };

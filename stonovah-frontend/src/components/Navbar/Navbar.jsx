@@ -47,6 +47,7 @@ const PUBLISHING_MENU = [
     items: [
       { name: 'Browse Books', to: '/publishing/store' },
       { name: 'My Library', to: ROUTES.customerLibrary },
+      { name: 'Archived Books', to: ROUTES.customerArchive },
       { name: 'Claim a Purchase', to: ROUTES.customerClaim },
       { name: 'Sell Your Book', to: '/publishing/sell' },
       { name: 'FAQ', to: '/publishing/faq' },
