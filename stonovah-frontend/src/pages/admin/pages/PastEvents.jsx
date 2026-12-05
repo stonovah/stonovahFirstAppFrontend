@@ -27,7 +27,8 @@ function Editor({ entry, onClose, onChanged }) {
     eventName: entry.eventName || '', client: entry.client || '', stonovahRole: entry.stonovahRole || '', serviceScope: entry.serviceScope || '',
     location: entry.location || '', attendance: entry.attendance || '', year: entry.year || YEAR, dateConcluded: entry.dateConcluded ? String(entry.dateConcluded).slice(0, 10) : '', testimonial: entry.testimonial || '',
   } : blank);
-  const [busy, setBusy] = useState('');
+  const [busyAction, setBusyAction] = useState('');
+  const busy = !!busyAction;
   const [rm, setRm] = useState(null);
   const [touched, setTouched] = useState(false);
   const fileRef = useRef(null);
@@ -53,7 +54,7 @@ function Editor({ entry, onClose, onChanged }) {
     onChanged();
     return saved;
   };
-  const wrap = (key, fn) => async () => { setBusy(key); try { await fn(); } catch (e) { toast.error(apiErrorMessage(e)); } finally { setBusy(''); } };
+  const wrap = (key, fn) => async () => { setBusyAction(key); try { await fn(); } catch (e) { toast.error(apiErrorMessage(e)); } finally { setBusyAction(''); } };
 
   const publish = wrap('publish', async () => {
     setTouched(true);
@@ -74,9 +75,9 @@ function Editor({ entry, onClose, onChanged }) {
     if (bad) return toast.error(`“${bad.name}” must be an image (PNG, JPG, WebP, GIF) or video (MP4, MOV, WebM).`);
     const big = list.find((x) => x.size > MAX_MB * 1024 * 1024);
     if (big) return toast.error(`“${big.name}” is larger than ${MAX_MB} MB.`);
-    setBusy('media');
+    setBusyAction('media');
     try { const r = await adminApi.pastEvents.addMedia(id, list); setMedia(r.mediaUrls || []); toast.success(`${list.length} file(s) added`); onChanged(); }
-    catch (e) { toast.error(apiErrorMessage(e)); } finally { setBusy(''); }
+    catch (e) { toast.error(apiErrorMessage(e)); } finally { setBusyAction(''); }
   };
   const move = async (i, d) => {
     const next = [...media];
@@ -112,7 +113,7 @@ function Editor({ entry, onClose, onChanged }) {
         <div className="flex flex-wrap justify-end gap-2 pt-3 border-t border-neutral-800">
           <Btn variant="soft" disabled={!!busy} onClick={wrap('save', () => saveDraft(false))}><FiSave /> {busy === 'save' ? 'Saving…' : id ? 'Save Changes' : 'Save as Draft'}</Btn>
           {status === 'PUBLISHED'
-            ? <Btn variant="soft" disabled={!!busy} onClick={unpublish}>Move back to Draft</Btn>
+            ? <Btn variant="soft" disabled={!!busy} onClick={unpublish}>{busyAction === 'unpublish' ? 'Working.' : 'Move back to Draft'}</Btn>
             : <Btn disabled={!!busy} onClick={publish}><FiCheckCircle /> {busy === 'publish' ? 'Publishing…' : 'Save & Publish'}</Btn>}
         </div>
         {status === 'PUBLISHED' && <p className="text-[10px] text-neutral-400">Changes you save here are visible on the public portfolio straight away.</p>}

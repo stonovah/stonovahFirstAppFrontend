@@ -7,6 +7,7 @@ export const ROUTES = {
   adminHome: '/admin',
   sellerHome: '/seller',
   sellerRegister: '/publishing/sell/register',
+  customerDashboard: '/publishing/dashboard',
   customerLibrary: '/publishing/library',
   customerArchive: '/publishing/library/archive',
   customerRegister: '/publishing/account/register',

@@ -184,7 +184,7 @@ test('reading access names unavailable and restricted editions', () => {
   );
   assert.deepEqual(access.preparingFormats, []);
   assert.equal(access.messages.length, 2);
-  assert.match(access.messages[0], /protected PDF edition could not be prepared/);
+  assert.match(access.messages[0], /protected PDF edition is not available right now/);
   assert.match(access.messages[1], /Access to the protected EPUB edition is restricted/);
 });
 
@@ -197,6 +197,24 @@ test('reading access explains a failed DRM library load without claiming prepara
   assert.deepEqual(access.readFormats, []);
   assert.match(access.messages[0], /We could not load your reading access/);
   assert.equal(access.messages.some((message) => /being prepared/.test(message)), false);
+});
+
+test('reading access matches nested DRM items and exposes ready package-only formats', () => {
+  const access = readingAccess(
+    { id: 'ent-5', bookId: 'book-5', title: 'Bright Road', formats: ['PDF'] },
+    [{ book: { id: 'book-5', title: 'Bright Road' }, formats: [], packages: [{ format: 'PDF', status: 'READY' }] }],
+  );
+  assert.deepEqual(access.readFormats.map((entry) => entry.format), ['PDF']);
+  assert.deepEqual(access.preparingFormats, []);
+});
+
+test('reading access normalizes string DRM formats into readable entries', () => {
+  const access = readingAccess(
+    { id: 'ent-6', bookId: 'book-6', title: 'Stone Road', formats: ['EPUB'] },
+    [{ bookId: 'book-6', formats: ['EPUB'] }],
+  );
+  assert.deepEqual(access.readFormats, [{ format: 'EPUB' }]);
+  assert.deepEqual(access.preparingFormats, []);
 });
 
 test('inactive customer accounts are detected without blocking unknown statuses', () => {
@@ -219,12 +237,13 @@ test('DRM preparation statuses use customer-safe messages without stage percenta
   assert.equal(normalizeDrmPreparationStatus('BUILDING'), 'BUILDING');
   assert.equal(normalizeDrmPreparationStatus('PREPARING'), 'BUILDING');
   assert.equal(normalizeDrmPreparationStatus('READY'), 'ACTIVE');
-  assert.equal(normalizeDrmPreparationStatus('UNAVAILABLE'), 'FAILED');
+  assert.equal(normalizeDrmPreparationStatus('UNAVAILABLE'), 'UNAVAILABLE');
   assert.equal(normalizeDrmPreparationStatus('unknown'), '');
   assert.equal(drmPreparationMessage('QUEUED'), 'Waiting to prepare your book');
   assert.equal(drmPreparationMessage('BUILDING'), 'Preparing your secure book');
   assert.equal(drmPreparationMessage('ACTIVE'), 'Your book is ready to read');
   assert.equal(drmPreparationMessage('FAILED'), 'We encountered a problem preparing your book');
+  assert.equal(drmPreparationMessage('UNAVAILABLE'), 'This edition is not available to read right now');
   assert.doesNotMatch(Object.values({ status: drmPreparationMessage('BUILDING') }).join(' '), /\d+\s*%/);
 });
 
@@ -253,7 +272,12 @@ test('library preparation summary polls preparing books and stops when ready or 
   assert.equal(ready.shouldPoll, false);
   assert.deepEqual(ready.formats, []);
 
-  const failed = drmPreparationSummary(row, [{ entitlementId: 'ent-1', formats: [], packages: [{ format: 'EPUB', status: 'UNAVAILABLE' }] }]);
+  const unavailable = drmPreparationSummary(row, [{ entitlementId: 'ent-1', formats: [], packages: [{ format: 'EPUB', status: 'UNAVAILABLE' }] }]);
+  assert.equal(unavailable.status, 'UNAVAILABLE');
+  assert.equal(unavailable.shouldPoll, false);
+  assert.equal(unavailable.formats[0].message, 'This edition is not available to read right now');
+
+  const failed = drmPreparationSummary(row, [{ entitlementId: 'ent-1', formats: [], packages: [{ format: 'EPUB', status: 'FAILED' }] }]);
   assert.equal(failed.status, 'FAILED');
   assert.equal(failed.shouldPoll, false);
   assert.equal(failed.formats[0].message, 'We encountered a problem preparing your book');
@@ -269,7 +293,8 @@ test('aggregate preparation status stops only on ready or failed', () => {
   assert.equal(aggregateDrmPreparationStatus(['QUEUED', 'BUILDING']), 'BUILDING');
   assert.equal(aggregateDrmPreparationStatus(['ACTIVE', 'BUILDING']), 'BUILDING');
   assert.equal(aggregateDrmPreparationStatus(['ACTIVE', 'READY']), 'ACTIVE');
-  assert.equal(aggregateDrmPreparationStatus(['BUILDING', 'UNAVAILABLE']), 'FAILED');
+  assert.equal(aggregateDrmPreparationStatus(['BUILDING', 'UNAVAILABLE']), 'UNAVAILABLE');
+  assert.equal(aggregateDrmPreparationStatus(['BUILDING', 'FAILED']), 'FAILED');
 });
 
 test('customer DRM status is derived from the protected library for a specific format', () => {

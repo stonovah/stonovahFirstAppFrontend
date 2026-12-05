@@ -46,6 +46,7 @@ const PUBLISHING_MENU = [
     heading: 'Ebook Store',
     items: [
       { name: 'Browse Books', to: '/publishing/store' },
+      { name: 'My Dashboard', to: ROUTES.customerDashboard },
       { name: 'My Library', to: ROUTES.customerLibrary },
       { name: 'Archived Books', to: ROUTES.customerArchive },
       { name: 'Claim a Purchase', to: ROUTES.customerClaim },
@@ -55,13 +56,55 @@ const PUBLISHING_MENU = [
   },
 ];
 
+const TALENT_MENU = [
+  {
+    heading: 'Talent',
+    items: [
+      { name: 'Talent Home', to: '/talent' },
+      { name: 'Explore Talent', to: '/talent/browse' },
+      { name: 'Custom Brief', to: '/talent/brief' },
+      { name: 'Join the Roster', to: '/talent/apply' },
+      { name: 'Shortlist', to: '/talent/shortlist' },
+      { name: 'Request a Booking', to: '/talent/hire' },
+    ],
+  },
+];
+
+const EVENT_MENU = [
+  {
+    heading: 'Events',
+    items: [
+      { name: 'Events Home', to: '/events' },
+      { name: 'Browse Events', to: '/events' },
+      { name: 'Past Events & Portfolio', to: '/events/past' },
+    ],
+  },
+  {
+    heading: 'Event services',
+    items: [
+      { name: 'Livestream Coordination', to: '/events/livestream' },
+      { name: 'Media Handling', to: '/events/media' },
+      { name: 'Event Coordination', to: '/events/coordination' },
+      { name: 'Ticketing Infrastructure', to: '/events/ticketing' },
+      { name: 'Request Event Service', to: '/request-service-event-coordination' },
+    ],
+  },
+  {
+    heading: 'For organisers',
+    items: [
+      { name: 'Create Event', to: '/create-event' },
+      { name: 'My Events', to: '/my-events' },
+    ],
+  },
+];
+
 const navLinks = [
   { name: 'PRODUCTION', to: '/production', menu: PRODUCTION_MENU },
   { name: 'MUSIC', href: '/#arms' },
-  { name: 'TALENT MANAGEMENT', href: '/#arms' },
+  { name: 'TALENT MANAGEMENT', to: '/talent', menu: TALENT_MENU },
   { name: 'DISTRIBUTION', href: '/#arms' },
   { name: 'PUBLISHING', to: '/publishing', menu: PUBLISHING_MENU },
-  { name: 'EVENTS', to: '/events' },
+  { name: 'EVENTS', to: '/events', menu: EVENT_MENU },
   { name: 'LEARNING', href: '/#arms' },
   { name: 'CONTACT', to: '/request-service' },
 ];
@@ -178,8 +221,8 @@ export default function Navbar() {
   const accountActions = (mobile = false) => (user
     ? (
       <>
-        <Link to={homeFor(user)} onClick={() => setIsOpen(false)} className={ghostBtn}>
-          {user.role === 'ADMIN' ? 'ADMIN CONSOLE' : user.role === 'CUSTOMER' ? 'MY LIBRARY' : 'DASHBOARD'}
+        <Link to={user.role === 'CUSTOMER' ? ROUTES.customerDashboard : homeFor(user)} onClick={() => setIsOpen(false)} className={ghostBtn}>
+          {user.role === 'ADMIN' ? 'ADMIN CONSOLE' : user.role === 'CUSTOMER' ? 'MY DASHBOARD' : 'DASHBOARD'}
         </Link>
         <button type="button" onClick={handleLogout} className={`${solidBtn} cursor-pointer`}>LOG OUT</button>
       </>

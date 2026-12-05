@@ -87,7 +87,7 @@ export function DropZone({ files = [], onFiles, multiple = false, accept, maxMB 
   );
 }
 
-export function Select({ value, onChange, options, placeholder = 'Select…', disabled, className = '' }) {
+export function Select({ value, onChange, options, placeholder = 'Select…', disabled, className = '', id, ariaLabel }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -109,7 +109,9 @@ export function Select({ value, onChange, options, placeholder = 'Select…', di
     <div ref={ref} className={`relative ${className}`}>
       <button
         type="button"
+        id={id}
         disabled={disabled}
+        aria-label={ariaLabel}
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}

@@ -14,7 +14,7 @@ export default function DrmPreparationIndicator({ status, format = '', compact =
   if (!key || !message) return null;
 
   const pending = key === 'QUEUED' || key === 'BUILDING';
-  const Icon = key === 'ACTIVE' ? FiCheckCircle : pending ? FiLoader : key === 'RESTRICTED' ? FiLock : FiAlertTriangle;
+  const Icon = key === 'ACTIVE' ? FiCheckCircle : pending ? FiLoader : key === 'RESTRICTED' || key === 'UNAVAILABLE' ? FiLock : FiAlertTriangle;
   const label = format ? `${String(format).toUpperCase()} · ${message}` : message;
 
   if (compact) {
@@ -33,6 +33,7 @@ export default function DrmPreparationIndicator({ status, format = '', compact =
         <p className="text-sm font-bold">{label}</p>
         {pending && <p className="text-xs leading-relaxed text-white/60">Stonovah is securely preparing your book. You can leave this page — preparation continues in the background.</p>}
         {key === 'FAILED' && <p className="text-xs leading-relaxed text-white/60">Your purchase is still in your library. Please check again later, or contact the Publishing desk if it stays this way.</p>}
+        {key === 'UNAVAILABLE' && <p className="text-xs leading-relaxed text-white/60">Your purchase is still in your library, but this edition cannot be opened right now. Please contact the Publishing desk if it stays this way.</p>}
         {key === 'RESTRICTED' && <p className="text-xs leading-relaxed text-white/60">Your account cannot open this edition right now. Check your library access or contact the Publishing desk.</p>}
       </div>
     </div>

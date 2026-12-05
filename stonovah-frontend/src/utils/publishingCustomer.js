@@ -219,7 +219,7 @@ const DRM_STATUS_ALIASES = {
   ACTIVE: 'ACTIVE',
   READY: 'ACTIVE',
   FAILED: 'FAILED',
-  UNAVAILABLE: 'FAILED',
+  UNAVAILABLE: 'UNAVAILABLE',
   RESTRICTED: 'RESTRICTED',
 };
 
@@ -228,6 +228,7 @@ export const DRM_PREPARATION_MESSAGES = Object.freeze({
   BUILDING: 'Preparing your secure book',
   ACTIVE: 'Your book is ready to read',
   FAILED: 'We encountered a problem preparing your book',
+  UNAVAILABLE: 'This edition is not available to read right now',
   RESTRICTED: 'Access to this edition is restricted',
 });
 
@@ -252,24 +253,55 @@ const formatName = (value) => String(value?.format ?? value ?? '').trim().toUppe
 const accessMessage = (format, status) => {
   const key = normalizeDrmPreparationStatus(status);
   if (key === 'FAILED') return `The protected ${format} edition could not be prepared.`;
+  if (key === 'UNAVAILABLE') return `The protected ${format} edition is not available right now.`;
   if (key === 'RESTRICTED') return `Access to the protected ${format} edition is restricted.`;
   return `Book is being prepared: the protected ${format} edition is not ready yet.`;
 };
 
+const idValue = (value) => String(value ?? '').trim();
+const titleValue = (value) => String(value ?? '').trim().toLowerCase();
+
+const matchesDrmItem = (item, row) => {
+  const entitlementId = idValue(first(item?.entitlementId, item?.entitlement?.id, item?.id));
+  const bookId = idValue(first(item?.bookId, item?.book?.id));
+  const title = titleValue(first(item?.title, item?.book?.title));
+  return (entitlementId && entitlementId === idValue(row?.id))
+    || (bookId && bookId === idValue(row?.bookId))
+    || (title && title === titleValue(row?.title));
+};
+
+const formatEntry = (value) => {
+  const name = formatName(value);
+  if (!name) return null;
+  return value && typeof value === 'object' ? value : { format: name };
+};
+
 export function readingAccess(row, drmItems = [], readerError = '') {
-  const item = drmItems.find((x) => x.entitlementId === row?.id || x.bookId === row?.bookId || x.title === row?.title);
-  const readFormats = (Array.isArray(item?.formats) ? item.formats : []).filter((x) => formatName(x));
-  const readNames = new Set(readFormats.map((x) => formatName(x)));
+  const item = drmItems.find((x) => matchesDrmItem(x, row));
   const packages = Array.isArray(item?.packages) ? item.packages : [];
+  const readyPackages = packages
+    .filter((x) => normalizeDrmPreparationStatus(x?.status) === 'ACTIVE')
+    .map((x) => ({ format: formatName(x), packageVersionId: first(x?.packageVersionId, x?.versionId) }))
+    .filter((x) => x.format);
+  const readFormats = [];
+  const readNames = new Set();
+  for (const value of [...(Array.isArray(item?.formats) ? item.formats : []), ...readyPackages]) {
+    const entry = formatEntry(value);
+    if (!entry) continue;
+    const name = formatName(entry);
+    if (readNames.has(name)) continue;
+    readNames.add(name);
+    readFormats.push(entry);
+  }
   const sourceNames = (Array.isArray(row?.formats) ? row.formats : []).map(formatName).filter(Boolean);
   const packageNames = packages.map((x) => formatName(x));
   const allNames = [...new Set([...sourceNames, ...packageNames])];
   const blockedFormats = new Set(packages
-    .filter((x) => ['FAILED', 'RESTRICTED'].includes(normalizeDrmPreparationStatus(x?.status)))
+    .filter((x) => ['FAILED', 'UNAVAILABLE', 'RESTRICTED'].includes(normalizeDrmPreparationStatus(x?.status)))
     .map((x) => formatName(x)));
   const preparingFormats = allNames.filter((name) => !readNames.has(name) && !blockedFormats.has(name));
   const messages = packages
-    .filter((x) => ['FAILED', 'RESTRICTED'].includes(normalizeDrmPreparationStatus(x?.status)))
+    .filter((x) => ['FAILED', 'UNAVAILABLE', 'RESTRICTED'].includes(normalizeDrmPreparationStatus(x?.status)))
     .map((x) => accessMessage(formatName(x), normalizeDrmPreparationStatus(x.status)));
   if (!messages.length && !readFormats.length && preparingFormats.length) {
     messages.push(...preparingFormats.map((name) => accessMessage(name, 'PREPARING')));
@@ -284,7 +316,7 @@ export function drmPreparationSummary(row, drmItems = [], readerError = '') {
     return { status: '', formats: [], shouldPoll: false, messages: access.messages, access };
   }
   const blockedFormats = new Set(access.packages
-    .filter((x) => ['FAILED', 'RESTRICTED'].includes(normalizeDrmPreparationStatus(x?.status)))
+    .filter((x) => ['FAILED', 'UNAVAILABLE', 'RESTRICTED'].includes(normalizeDrmPreparationStatus(x?.status)))
     .map((x) => formatName(x)));
   const names = [...new Set([
     ...(Array.isArray(row?.formats) ? row.formats : []).map(formatName).filter(Boolean),
@@ -299,9 +331,10 @@ export function drmPreparationSummary(row, drmItems = [], readerError = '') {
   const statuses = formats.map((entry) => entry.status);
   const status = statuses.includes('FAILED') ? 'FAILED'
     : statuses.includes('RESTRICTED') ? 'RESTRICTED'
-      : statuses.includes('BUILDING') ? 'BUILDING'
-        : statuses.includes('QUEUED') ? 'QUEUED'
-          : access.readFormats.length ? 'ACTIVE' : '';
+      : statuses.includes('UNAVAILABLE') ? 'UNAVAILABLE'
+        : statuses.includes('BUILDING') ? 'BUILDING'
+          : statuses.includes('QUEUED') ? 'QUEUED'
+            : access.readFormats.length ? 'ACTIVE' : '';
   return { status, formats, shouldPoll: status === 'QUEUED' || status === 'BUILDING', messages: access.messages, access };
 }
 
@@ -310,6 +343,7 @@ export function aggregateDrmPreparationStatus(statuses = []) {
   if (list.length === 0) return '';
   if (list.includes('FAILED')) return 'FAILED';
   if (list.includes('RESTRICTED')) return 'RESTRICTED';
+  if (list.includes('UNAVAILABLE')) return 'UNAVAILABLE';
   if (list.every((value) => value === 'ACTIVE')) return 'ACTIVE';
   if (list.every((value) => value === 'QUEUED')) return 'QUEUED';
   return 'BUILDING';

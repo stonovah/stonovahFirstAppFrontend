@@ -46,6 +46,18 @@ const groups = [
     ['DRM Devices', '/admin/publishing/drm/devices'],
     ['DRM Audit', '/admin/publishing/drm/audit'],
   ] },
+
+  { key: 'talent', label: 'Talent', badge: '9 SUB', items: [
+  ['Overview', '/admin/talent/overview'],
+  ['Applications', '/admin/talent/applications'],
+  ['Talent Roster', '/admin/talent/roster'],
+  ['Categories & Filters', '/admin/talent/categories'],
+  ['Hire Requests', '/admin/talent/hire-requests'],
+  ['Custom Shortlist', '/admin/talent/custom-shortlist'],
+  ['Bookings & Invoices', '/admin/talent/bookings-invoices'],
+  ['Rates & Visibility', '/admin/talent/rates'],
+  ['Settings', '/admin/talent/settings'],
+]},
   { key: 'courses', label: 'Courses', badge: 'Soon', items: [['Courses', '/admin/soon/courses'], ['Curriculum Master', '/admin/soon/curriculum'], ['1-on-1 Mentorship', '/admin/soon/mentorship']] },
 ];
 

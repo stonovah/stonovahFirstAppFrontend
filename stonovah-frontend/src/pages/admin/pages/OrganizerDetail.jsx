@@ -29,7 +29,7 @@ export default function OrganizerDetail() {
 
   const p = o.organizerProfile;
   const biz = p?.organizerType === 'BUSINESS';
-  const st = ORG_STATUS[p?.status] || { label: '—', tone: 'grey' };
+  const st = ORG_STATUS[p?.status] || { label: p?.status || '—', tone: 'grey' };
   const kyc = KYC[p?.kycStatus];
   const submitted = !!p?.organizerType;
   const docs = Object.entries(p?.kycDocuments || {});
@@ -37,6 +37,8 @@ export default function OrganizerDetail() {
   const br = o.pendingBankChange;
   const legal = p?.organizationName || p?.kycMeta?.fullName;
   const nameMatch = br && norm(br.accountName) && norm(legal) && (norm(br.accountName).includes(norm(legal)) || norm(legal).includes(norm(br.accountName)));
+  const events = Array.isArray(o.events) ? o.events : [];
+  const eventStatus = (s) => EVENT_STATUS[s] || { label: s || '—', tone: 'grey' };
   const refresh = () => { org.reload(); log.reload(); };
   const close = () => setDlg(null);
 
@@ -71,7 +73,7 @@ export default function OrganizerDetail() {
           <div className="shrink-0"><Btn onClick={() => setStatusOpen(true)}><FiSlash /> Change Account Status</Btn></div>
         </div>
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
-          {[['EVENTS', o.events.length], ['LIVE NOW', o.events.filter((e) => e.status === 'LIVE').length], ['IN REVIEW', o.events.filter((e) => e.status === 'PENDING').length], ['CAN SIGN IN', o.isActive ? 'Yes' : 'No']].map(([k, v]) => (
+          {[['EVENTS', events.length], ['LIVE NOW', events.filter((e) => e.status === 'LIVE').length], ['IN REVIEW', events.filter((e) => e.status === 'PENDING').length], ['CAN SIGN IN', o.isActive ? 'Yes' : 'No']].map(([k, v]) => (
             <div key={k} className="bg-neutral-900 rounded-xl p-4"><span className="text-[9px] font-bold text-neutral-400 tracking-wider block">{k}</span><b className="text-2xl font-black font-sans">{v}</b></div>
           ))}
         </div>
@@ -101,14 +103,17 @@ export default function OrganizerDetail() {
           </Card>
 
           <Card index={3} className="p-5 space-y-3">
-            <h2 className="text-xl font-black font-sans">Events ({o.events.length})</h2>
-            {!o.events.length && <p className="text-xs text-neutral-400">No events yet.</p>}
-            {o.events.slice(0, 8).map((e) => (
-              <Link key={e.id} to={e.status === 'PENDING' ? `/admin/events/pending/${e.id}` : `/admin/events/${e.id}`} className="block bg-neutral-900 hover:bg-neutral-800 rounded-xl p-3 transition">
-                <div className="flex justify-between gap-2"><b className="text-sm font-sans">{e.title}</b><Pill tone={EVENT_STATUS[e.status].tone}>{EVENT_STATUS[e.status].label}</Pill></div>
-                <span className="text-[10px] text-neutral-400">{fmtDate(e.startAt, false)}</span>
-              </Link>
-            ))}
+            <h2 className="text-xl font-black font-sans">Events ({events.length})</h2>
+            {!events.length && <p className="text-xs text-neutral-400">No events yet.</p>}
+            {events.slice(0, 8).map((e) => {
+              const es = eventStatus(e.status);
+              return (
+                <Link key={e.id} to={e.status === 'PENDING' ? `/admin/events/pending/${e.id}` : `/admin/events/${e.id}`} className="block bg-neutral-900 hover:bg-neutral-800 rounded-xl p-3 transition">
+                  <div className="flex justify-between gap-2"><b className="text-sm font-sans">{e.title}</b><Pill tone={es.tone}>{es.label}</Pill></div>
+                  <span className="text-[10px] text-neutral-400">{fmtDate(e.startAt, false)}</span>
+                </Link>
+              );
+            })}
           </Card>
         </div>
 

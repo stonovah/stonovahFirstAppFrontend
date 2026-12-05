@@ -21,7 +21,8 @@ export default function OrganizerStatusModal({ org, open, onClose, onDone }) {
   const [target, setTarget] = useState('SUSPENDED');
   const [reason, setReason] = useState(reasons[0]);
   const [memo, setMemo] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState('');
+  const busy = !!busyAction;
 
   useEffect(() => {
     if (!open) return;
@@ -34,13 +35,13 @@ export default function OrganizerStatusModal({ org, open, onClose, onDone }) {
   const label = target === 'ACTIVE' ? 'Confirm Reactivation' : target === 'SUSPENDED' ? 'Confirm Suspension' : 'Confirm Probation';
 
   const confirm = async () => {
-    setBusy(true);
+    setBusyAction('status');
     try {
       const updated = await adminApi.organizers.setStatus(org.id, { status: target, reason: target === 'ACTIVE' ? 'Reinstated by Stonovah' : reason, internalMemo: memo.trim() });
       toast.success(`${org.name} is now ${target.toLowerCase()}`);
       onClose(); onDone?.(updated);
     } catch (e) { toast.error(apiErrorMessage(e)); }
-    finally { setBusy(false); }
+    finally { setBusyAction(''); }
   };
 
   return (

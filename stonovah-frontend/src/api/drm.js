@@ -9,7 +9,13 @@ import {
 
 const post = (path, body) => api.post(path, body).then(data);
 const get = (path, params) => api.get(path, { params: cleanParams(params) });
-const readerItems = (r) => r.data?.data?.items ?? [];
+const asItems = (value) => {
+  if (Array.isArray(value)) return value;
+  if (Array.isArray(value?.items)) return value.items;
+  if (Array.isArray(value?.library)) return value.library;
+  return null;
+};
+const readerItems = (r) => asItems(r?.data?.data) ?? asItems(r?.data) ?? [];
 
 export const drmGuestApi = {
   bootstrap: (body) => post(drmGuestPath.bootstrap, body),

@@ -38,7 +38,7 @@ const formatNames = (formats) => (Array.isArray(formats) ? formats : [])
   .map((format) => format?.format || format)
   .filter(Boolean);
 
-export default function CustomerLibrary({ archived = false } = {}) {
+export default function CustomerLibrary({ archived = false, embedded = false } = {}) {
   const library = usePubLoad(() => publishingApi.customer.library(libraryArchiveParams(archived)), [archived]);
   const readerLibrary = usePubLoad(() => drmCustomerApi.library(), []);
   const [busy, setBusy] = useState('');
@@ -104,7 +104,7 @@ export default function CustomerLibrary({ archived = false } = {}) {
   };
 
   return (
-    <section className="mx-auto max-w-7xl px-6 pt-12">
+    <section className={embedded ? '' : 'mx-auto max-w-7xl px-6 pt-12'}>
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div className="max-w-3xl space-y-5">
           <Eyebrow>{archived ? 'Archived books' : 'Your library'}</Eyebrow>
@@ -182,7 +182,7 @@ export default function CustomerLibrary({ archived = false } = {}) {
                     </div>
                     <div className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.06] bg-white/[0.03] px-2.5 py-1.5">
                       <p className={`${mono} shrink-0 text-white/35`}>Access</p>
-                      <p className="min-w-0 truncate text-right text-[10px] font-bold text-white/80">{row.expiresAt ? `Until ${fmtDate(row.expiresAt, true)}` : 'No expiry set'}</p>
+                      <p className="min-w-0 truncate text-right text-[10px] font-bold text-white/80">{row.expiresAt ? `Until ${fmtDate(row.expiresAt, true)}` : row.status === 'ACTIVE' ? 'Lifetime access' : 'No expiry set'}</p>
                     </div>
                   </div>
 

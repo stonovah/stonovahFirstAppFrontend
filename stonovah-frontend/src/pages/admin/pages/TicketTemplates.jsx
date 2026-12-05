@@ -48,7 +48,8 @@ function Editor({ initial, eventCount, onClose, onSaved }) {
   const [prompt, setPrompt] = useState('');
   const [dims, setDims] = useState(initial?.imageWidth ? { w: initial.imageWidth, h: initial.imageHeight } : null);
   const [sel, setSel] = useState('qr');
-  const [busy, setBusy] = useState('');
+  const [busyAction, setBusyAction] = useState('');
+  const busy = !!busyAction;
   const svgRef = useRef(null);
   const drag = useRef(null);
   const fileRef = useRef(null);
@@ -98,21 +99,21 @@ function Editor({ initial, eventCount, onClose, onSaved }) {
   const upload = async (file) => {
     if (!file) return;
     if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) return toast.error('Use a PNG, JPG or WebP image.');
-    setBusy('upload');
-    try { setUrl(await uploadsApi.image(file)); setAiPrompt(''); } catch (e) { toast.error(apiErrorMessage(e, 'Upload failed.')); } finally { setBusy(''); }
+    setBusyAction('upload');
+    try { setUrl(await uploadsApi.image(file)); setAiPrompt(''); } catch (e) { toast.error(apiErrorMessage(e, 'Upload failed.')); } finally { setBusyAction(''); }
   };
   const generate = async () => {
-    setBusy('ai');
-    try { const r = await adminApi.templates.generate(prompt.trim()); setUrl(r.previewUrl); setAiPrompt(r.prompt); } catch (e) { toast.error(apiErrorMessage(e)); } finally { setBusy(''); }
+    setBusyAction('ai');
+    try { const r = await adminApi.templates.generate(prompt.trim()); setUrl(r.previewUrl); setAiPrompt(r.prompt); } catch (e) { toast.error(apiErrorMessage(e)); } finally { setBusyAction(''); }
   };
   const save = async () => {
-    setBusy('save');
+    setBusyAction('save');
     const body = { name: name.trim(), category, backgroundUrl: url, layoutConfig: layout, ...(aiPrompt ? { aiPrompt } : {}) };
     try {
       if (initial?.id) await adminApi.templates.update(initial.id, body); else await adminApi.templates.create(body);
       toast.success(initial?.id ? 'Template saved' : 'Saved as unpublished. Publish it when you are ready.');
       onSaved();
-    } catch (e) { toast.error(apiErrorMessage(e)); setBusy(''); }
+    } catch (e) { toast.error(apiErrorMessage(e)); setBusyAction(''); }
   };
 
   const sw = Math.max(2, W * 0.003);

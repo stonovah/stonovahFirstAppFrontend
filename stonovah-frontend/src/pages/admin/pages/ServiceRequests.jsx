@@ -25,14 +25,15 @@ function QuoteModal({ r, onClose, onDone }) {
   const [days, setDays] = useState('14');
   const [note, setNote] = useState('');
   const [send, setSend] = useState(true);
-  const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState('');
+  const busy = !!busyAction;
   const amt = Number(amount);
   const errAmt = amount !== '' && !(amt > 0) ? 'Enter an amount above zero' : '';
   const errDays = !(Number.isInteger(Number(days)) && Number(days) >= 1 && Number(days) <= 90) ? '1 to 90 days' : '';
   const valid = amt > 0 && !errDays;
 
   const submit = async () => {
-    setBusy(true);
+    setBusyAction(action);
     try {
       const res = await adminApi.serviceRequests.createQuote(r.id, { amount: amt, validityDays: Number(days), coverNote: note.trim() || undefined, sendEmail: send });
       if (send && !res.emailSent) toast.error('Quote saved, but the email could not be sent. Download the PDF and send it yourself.'); else toast.success(send ? 'Quote saved and emailed' : 'Quote saved');

@@ -21,15 +21,16 @@ function MarkPaidModal({ payout, onClose, onDone }) {
   const d = useLoad(() => adminApi.payouts.get(payout.id), [payout.id]);
   const [ref, setRef] = useState('');
   const [ok, setOk] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState('');
+  const busy = !!busyAction;
   const b = d.data?.beneficiary;
   const f = d.data?.financials;
   const valid = ref.trim().length >= 6 && ok && b?.verified;
 
   const submit = async () => {
-    setBusy(true);
+    setBusyAction('mark-paid');
     try { await adminApi.payouts.markPaid(payout.id, ref.trim()); toast.success('Payout recorded as paid'); onDone(); }
-    catch (e) { toast.error(apiErrorMessage(e)); setBusy(false); }
+    catch (e) { toast.error(apiErrorMessage(e)); setBusyAction(''); }
   };
 
   return (

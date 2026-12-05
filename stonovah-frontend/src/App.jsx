@@ -21,7 +21,6 @@ import CheckoutComplete from './pages/CheckoutComplete';
 
 
 // Admin Imports
-// Admin Imports
 import AdminLayout from './pages/admin/AdminLayout';
 import ExecutiveOverview from './pages/admin/pages/ExecutiveOverview';
 import EventsOverview from './pages/admin/pages/EventsOverview';
@@ -96,6 +95,7 @@ import StoreCheckout from './pages/publishing/StoreCheckout';
 import StoreOrder from './pages/publishing/StoreOrder';
 import StorePaymentReturn from './pages/publishing/StorePaymentReturn';
 import CustomerRegister from './pages/publishing/CustomerRegister';
+import CustomerDashboard from './pages/publishing/CustomerDashboard';
 import CustomerLibrary from './pages/publishing/CustomerLibrary';
 import CustomerClaim from './pages/publishing/CustomerClaim';
 import SellPage from './pages/publishing/SellPage';
@@ -129,6 +129,29 @@ import PubPayouts from './pages/admin/publishing/PubPayouts';
 import {
   PubDrmOverview, PubDrmPackages, PubDrmPackageDetail, PubDrmVersionDetail, PubDrmDevices, PubDrmAudit,
 } from './pages/admin/publishing/PubDrm';
+
+import TalentOverview from './pages/admin/talent/TalentOverview';
+import TalentRates from './pages/admin/talent/TalentRates';
+import TalentLayout from './pages/talent/TalentLayout';
+import TalentHome from './pages/talent/TalentHome';
+import TalentRoster from './pages/talent/TalentRoster';
+import AdminTalentRoster from './pages/admin/talent/TalentRoster';
+import TalentProfile from './pages/talent/TalentProfile';
+import TalentShortlist from './pages/talent/TalentShortlist';
+import TalentExplore from './pages/talent/TalentExplore';
+import TalentHire from './pages/talent/TalentHire';
+import TalentHireStatus from './pages/talent/TalentHireStatus';
+import TalentBrief from './pages/talent/TalentBrief';
+import TalentBriefStatus from './pages/talent/TalentBriefStatus';
+import TalentApply from './pages/talent/TalentApply';
+import TalentApplyStatus from './pages/talent/TalentApplyStatus';
+import TalentSharedShortlist from './pages/talent/TalentSharedShortlist';
+import TalentApplications from './pages/admin/talent/TalentApplications';
+import TalentHireRequests from './pages/admin/talent/TalentHireRequests';
+import TalentBookings from './pages/admin/talent/TalentBookings';
+import TalentBriefs from './pages/admin/talent/TalentBriefs';
+import TalentCategories from './pages/admin/talent/TalentCategories';
+import TalentSettings from './pages/admin/talent/TalentSettings';
 
 export default function App() {
   return (
@@ -210,6 +233,7 @@ export default function App() {
           <Route path="store/order/:token" element={<StoreOrder />} />
           <Route path="store/return/:token" element={<StorePaymentReturn />} />
           <Route path="account/register" element={<CustomerRegister />} />
+          <Route path="dashboard" element={<RequireRole role="CUSTOMER"><CustomerDashboard /></RequireRole>} />
           <Route path="library" element={<RequireRole role="CUSTOMER"><CustomerLibrary /></RequireRole>} />
           <Route path="library/archive" element={<RequireRole role="CUSTOMER"><CustomerLibrary archived /></RequireRole>} />
           <Route path="library/claim" element={<RequireRole role="CUSTOMER"><CustomerClaim /></RequireRole>} />
@@ -225,6 +249,21 @@ export default function App() {
           <Route path="payouts" element={<SellerPayouts />} />
           <Route path="profile" element={<SellerProfile />} />
           <Route path="terms" element={<SellerTerms />} />
+        </Route>
+
+        <Route path="/talent" element={<TalentLayout />}>
+          <Route index element={<TalentHome />} />
+          <Route path="explore" element={<TalentExplore />} />
+          <Route path="browse" element={<TalentRoster />} />
+          <Route path="profile/:slug" element={<TalentProfile />} />
+          <Route path="shortlist" element={<TalentShortlist />} />
+          <Route path="shortlist/share/:token" element={<TalentSharedShortlist />} />
+          <Route path="hire" element={<TalentHire />} />
+          <Route path="hire/:token" element={<TalentHireStatus />} />
+          <Route path="brief" element={<TalentBrief />} />
+          <Route path="custom-briefs/:token" element={<TalentBriefStatus />} />
+          <Route path="apply" element={<TalentApply />} />
+          <Route path="apply/:token" element={<TalentApplyStatus />} />
         </Route>
 
         <Route
@@ -329,6 +368,18 @@ export default function App() {
             <Route path="production/past/:id" element={<ProdPastDetail />} />
             <Route path="production/content" element={<ProdContent />} />
             <Route path="production/settings" element={<ProdSettings />} />
+
+            <Route path="talent" element={<Navigate to="/admin/talent/overview" replace />} />
+            <Route path="talent/overview" element={<TalentOverview />} />
+            <Route path="talent/rates" element={<TalentRates />} />
+            <Route path="talent/applications" element={<TalentApplications />} />
+            <Route path="talent/hire-requests" element={<TalentHireRequests />} />
+            <Route path="talent/bookings-invoices" element={<TalentBookings />} />
+            <Route path="talent/custom-shortlist" element={<TalentBriefs />} />
+            <Route path="talent/roster" element={<AdminTalentRoster />} />
+            <Route path="talent/categories" element={<TalentCategories />} />
+            <Route path="talent/settings" element={<TalentSettings />} />
+
 
             <Route path="publishing" element={<Navigate to="/admin/publishing/overview" replace />} />
             <Route path="publishing/overview" element={<PubOverview />} />
