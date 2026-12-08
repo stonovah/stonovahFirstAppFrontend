@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { FiMessageSquare, FiMic, FiMicOff, FiPhoneOff, FiSend, FiUserX, FiUsers, FiVideo, FiVideoOff, FiVolumeX, FiX } from 'react-icons/fi';
 import { FaHandPaper } from 'react-icons/fa';
 import { api, apiErrorMessage } from '../../api/apiClient';
@@ -81,6 +82,7 @@ export default function MeetingRoom() {
   const micRef = useRef(true);
   const camRef = useRef(true);
   const closedRef = useRef(false);
+  const pendingDecisionRef = useRef(null);
 
   const send = useCallback((payload) => {
     const ws = wsRef.current;
@@ -225,9 +227,14 @@ export default function MeetingRoom() {
           setWaiting((list) => (list.some((x) => x.id === p.id) ? list : [...list, p]));
           break;
         }
-        case 'participant-invited': {
+        case 'waiting-removed':
+          if (data.participantId) setWaiting((list) => list.filter((x) => x.id !== data.participantId));
+          break;
+        case 'participant-invited':
+        case 'participant-rejected': {
           const p = data.participant;
           if (!p?.id) break;
+          if (pendingDecisionRef.current?.participantId === p.id) pendingDecisionRef.current = null;
           setWaiting((list) => list.filter((x) => x.id !== p.id));
           break;
         }
@@ -272,9 +279,19 @@ export default function MeetingRoom() {
           break;
         case 'room-status':
           break;
-        case 'error':
+        case 'error': {
+          const pending = pendingDecisionRef.current;
+          if (pending) {
+            pendingDecisionRef.current = null;
+            const call = pending.decision === 'admit' ? meetingApi.admit(roomId, pending.participantId) : meetingApi.reject(roomId, pending.participantId);
+            call
+              .then(() => setWaiting((list) => list.filter((p) => p.id !== pending.participantId)))
+              .catch((err) => toast.error(apiErrorMessage(err)));
+            break;
+          }
           if (data.code !== 'TARGET_OFFLINE') setError(data.message || '');
           break;
+        }
         default:
           break;
       }
@@ -359,17 +376,21 @@ export default function MeetingRoom() {
     return () => { live = false; clearInterval(id); };
   }, [isHostUser, status, roomId]);
 
-  const admitWaiting = (participantId) => {
-    meetingApi.admit(roomId, participantId)
+  const decideWaiting = (participantId, decision) => {
+    const ws = wsRef.current;
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      pendingDecisionRef.current = { participantId, decision };
+      send({ type: decision, participantId });
+      return;
+    }
+    const call = decision === 'admit' ? meetingApi.admit(roomId, participantId) : meetingApi.reject(roomId, participantId);
+    call
       .then(() => setWaiting((list) => list.filter((p) => p.id !== participantId)))
-      .catch(() => {});
+      .catch((err) => toast.error(apiErrorMessage(err)));
   };
 
-  const rejectWaiting = (participantId) => {
-    meetingApi.reject(roomId, participantId)
-      .then(() => setWaiting((list) => list.filter((p) => p.id !== participantId)))
-      .catch(() => {});
-  };
+  const admitWaiting = (participantId) => decideWaiting(participantId, 'admit');
+  const rejectWaiting = (participantId) => decideWaiting(participantId, 'reject');
 
   const toggleMic = () => {
     if (!permissions.microphone && !isHostUser) return;
