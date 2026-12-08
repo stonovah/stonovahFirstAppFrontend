@@ -11,8 +11,12 @@ import { asArray } from '../academy/academyBits';
 const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
 
 function wsBase() {
-  const base = api.defaults.baseURL || window.location.origin;
-  return String(base).replace(/^http/, 'ws').replace(/\/$/, '');
+  const explicit = import.meta.env.VITE_WS_URL;
+  if (explicit) return String(explicit).replace(/\/$/, '');
+  const base = String(api.defaults.baseURL || window.location.origin)
+    .replace(/\/api\/?$/, '')
+    .replace(/\/$/, '');
+  return base ? base.replace(/^http/, 'ws') : '';
 }
 
 function StreamTile({ stream, label, role, muted, videoOff, isSelf, handRaised }) {
@@ -177,7 +181,9 @@ export default function MeetingRoom() {
           setSelf(data.self);
           setHandRaised(Boolean(data.self?.handRaised));
           setTitle(data.room?.title || 'Meeting');
-          setParticipants(Object.fromEntries(asArray(data.participants).map((p) => [p.userId, p])));
+          const everyone = asArray(data.participants);
+          setParticipants(Object.fromEntries(everyone.filter((p) => p.status !== 'WAITING').map((p) => [p.userId, p])));
+          setWaiting(everyone.filter((p) => p.status === 'WAITING'));
           setStatus('live');
           const perms = data.room?.permissions;
           const nextPerms = {
@@ -208,8 +214,21 @@ export default function MeetingRoom() {
         case 'participant-joined': {
           const p = data.participant;
           if (!p?.userId) break;
+          setWaiting((list) => list.filter((x) => x.userId !== p.userId && x.id !== p.id));
           setParticipants((state) => ({ ...state, [p.userId]: { handRaised: false, ...p } }));
           offerTo(p.userId);
+          break;
+        }
+        case 'waiting-joined': {
+          const p = data.participant;
+          if (!p?.id) break;
+          setWaiting((list) => (list.some((x) => x.id === p.id) ? list : [...list, p]));
+          break;
+        }
+        case 'participant-invited': {
+          const p = data.participant;
+          if (!p?.id) break;
+          setWaiting((list) => list.filter((x) => x.id !== p.id));
           break;
         }
         case 'participant-left':

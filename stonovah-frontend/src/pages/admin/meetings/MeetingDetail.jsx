@@ -14,7 +14,7 @@ import { statusTone, pretty, toLocal, toIso, joinLink, copyText } from './meetin
 export default function MeetingDetail() {
   const { id } = useParams();
   const { isBusy, run } = useAction();
-  const q = useLoad(() => meetingAdminApi.get(id), [id]);
+  const q = useLoad(() => meetingAdminApi.get(id), [id], { pollMs: 5000 });
   const room = q.data;
   const [invite, setInvite] = useState({ email: '', name: '' });
   const [lastInviteLink, setLastInviteLink] = useState('');
@@ -183,7 +183,9 @@ export default function MeetingDetail() {
                   <p className="text-[11px] text-white/40">{pretty(p.role)} · {pretty(p.status)}{p.guestEmail ? ` · ${p.guestEmail}` : ''}</p>
                 </div>
                 {p.userId !== room.hostUserId && p.status !== 'REMOVED' && (
-                  <Button variant="danger" busy={isBusy(`remove-${p.userId}`)} onClick={() => remove(p.userId)}><FiTrash2 /> Remove</Button>
+                  p.status === 'WAITING'
+                    ? <Button busy={isBusy(`admit-${p.id}`)} onClick={() => admit(p.id)}><FiUserCheck /> Admit</Button>
+                    : <Button variant="danger" busy={isBusy(`remove-${p.userId}`)} onClick={() => remove(p.userId)}><FiTrash2 /> Remove</Button>
                 )}
               </li>
             ))}

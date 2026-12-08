@@ -3,8 +3,9 @@ import React, { useEffect, useState } from 'react';
 import { Modal, Btn } from './ui';
 import { apiErrorMessage } from '../../api/apiClient';
 
-// Loads data, keeps the previous value while reloading, and exposes reload()
-export function useLoad(fn, deps = []) {
+// Loads data, keeps the previous value while reloading, and exposes reload().
+// Pass { pollMs } to silently re-fetch on an interval (no loading flicker).
+export function useLoad(fn, deps = [], options = {}) {
   const [state, set] = useState({ data: null, error: '', loading: true });
   const [n, setN] = useState(0);
   useEffect(() => {
@@ -13,6 +14,15 @@ export function useLoad(fn, deps = []) {
     fn().then((d) => live && set({ data: d, error: '', loading: false })).catch((e) => live && set((s) => ({ data: s.data, error: apiErrorMessage(e), loading: false })));
     return () => { live = false; };
   }, [...deps, n]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pollMs = options.pollMs;
+  useEffect(() => {
+    if (!pollMs) return undefined;
+    let live = true;
+    const id = setInterval(() => {
+      fn().then((d) => live && set({ data: d, error: '', loading: false })).catch(() => {});
+    }, pollMs);
+    return () => { live = false; clearInterval(id); };
+  }, [...deps, n, pollMs]); // eslint-disable-line react-hooks/exhaustive-deps
   const setData = (updater) => set((s) => ({ ...s, data: typeof updater === 'function' ? updater(s.data) : updater }));
   return { ...state, setData, reload: () => setN((x) => x + 1) };
 }
