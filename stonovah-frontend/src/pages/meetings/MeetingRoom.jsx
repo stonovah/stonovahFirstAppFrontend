@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiMessageSquare, FiMic, FiMicOff, FiPhoneOff, FiSend, FiUserX, FiUsers, FiVideo, FiVideoOff, FiVolumeX, FiX } from 'react-icons/fi';
@@ -20,31 +20,72 @@ function wsBase() {
   return base ? base.replace(/^http/, 'ws') : '';
 }
 
-function StreamTile({ stream, label, role, muted, videoOff, isSelf, handRaised }) {
+function useElementSize(ref) {
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const update = () => setSize({ width: el.clientWidth, height: el.clientHeight });
+    update();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', update);
+      return () => window.removeEventListener('resize', update);
+    }
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+  return size;
+}
+
+// Pick the column/row combination that gives the largest 16:9 tiles while
+// still fitting every participant inside the available stage area.
+function computeTileSize(count, width, height, gap) {
+  const aspect = 16 / 9;
+  if (count < 1 || width <= 0 || height <= 0) return { width: 0, height: 0 };
+  let best = { area: -1, width: 0, height: 0 };
+  for (let cols = 1; cols <= count; cols += 1) {
+    const rows = Math.ceil(count / cols);
+    const perWidth = (width - gap * (cols - 1)) / cols;
+    const perHeight = (height - gap * (rows - 1)) / rows;
+    if (perWidth <= 0 || perHeight <= 0) continue;
+    const w = Math.min(perWidth, perHeight * aspect);
+    const area = w * (w / aspect);
+    if (area > best.area) best = { area, width: w, height: w / aspect };
+  }
+  return { width: Math.floor(best.width), height: Math.floor(best.height) };
+}
+
+function VideoTile({ stream, label, role, muted, videoOff, isSelf, handRaised, size }) {
   const ref = useRef(null);
   useEffect(() => {
     if (ref.current) ref.current.srcObject = stream || null;
   }, [stream]);
   return (
-    <div className="relative aspect-video overflow-hidden rounded-xl border border-white/10 bg-[#0d0d0d]">
+    <div
+      className={`relative overflow-hidden rounded-2xl bg-[#202124] ring-1 ring-white/10 ${size ? '' : 'aspect-video w-full'}`}
+      style={size ? { width: size.width, height: size.height } : undefined}
+    >
       <video ref={ref} autoPlay playsInline muted={isSelf} className="h-full w-full object-cover" />
       {videoOff && (
-        <div className="absolute inset-0 grid place-items-center bg-[#0d0d0d]">
-          <div className="grid h-16 w-16 place-items-center rounded-full border border-white/15 bg-white/5 text-xl font-black text-white/60">
+        <div className="absolute inset-0 grid place-items-center bg-[#202124]">
+          <div className="grid h-[26%] max-h-24 min-h-10 w-[26%] min-w-10 max-w-24 place-items-center rounded-full bg-[#3c4043] text-xl font-semibold text-white">
             {(label || '?').slice(0, 1).toUpperCase()}
           </div>
         </div>
       )}
       {handRaised && (
         <div className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-amber-400 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-black shadow">
-          <FaHandPaper size={11} /> Hand
+          <FaHandPaper size={11} />
         </div>
       )}
-      <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-black/80 to-transparent px-3 py-2">
-        <span className="truncate text-xs font-bold text-white">{label}{isSelf ? ' (you)' : ''}</span>
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-black/70 via-black/20 to-transparent px-2.5 py-2">
+        <span className="truncate text-xs font-semibold text-white drop-shadow">{label}{isSelf ? ' (You)' : ''}</span>
         <div className="flex items-center gap-1.5">
-          {role && role !== 'ATTENDEE' && <span className="rounded bg-[#e10613] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider">{role === 'CO_HOST' ? 'Co-host' : 'Host'}</span>}
-          {muted && <span className="text-red-400"><FiMicOff size={13} /></span>}
+          {role && role !== 'ATTENDEE' && <span className="rounded bg-white/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider">{role === 'CO_HOST' ? 'Co-host' : 'Host'}</span>}
+          <span className={`grid h-5 w-5 place-items-center rounded-full ${muted ? 'bg-red-500 text-white' : 'bg-white/15 text-white'}`}>
+            {muted ? <FiMicOff size={11} /> : <FiMic size={11} />}
+          </span>
         </div>
       </div>
     </div>
@@ -83,6 +124,39 @@ export default function MeetingRoom() {
   const camRef = useRef(true);
   const closedRef = useRef(false);
   const pendingDecisionRef = useRef(null);
+  const stageRef = useRef(null);
+  const stage = useElementSize(stageRef);
+
+  const tiles = useMemo(() => {
+    const rank = { HOST: 0, CO_HOST: 1, ATTENDEE: 2 };
+    const selfTile = {
+      key: 'self',
+      stream: localStream,
+      label: self?.displayName || 'You',
+      role: self?.role,
+      muted: !micOn,
+      videoOff: !camOn,
+      isSelf: true,
+      handRaised,
+    };
+    const others = Object.values(participants)
+      .filter((p) => p.userId !== selfId)
+      .sort((a, b) => (rank[a.role] ?? 3) - (rank[b.role] ?? 3))
+      .map((p) => ({
+        key: p.userId,
+        stream: streams[p.userId],
+        label: p.displayName || 'Guest',
+        role: p.role,
+        muted: Boolean(p.muted),
+        videoOff: p.video === false,
+        isSelf: false,
+        handRaised: Boolean(p.handRaised),
+      }));
+    return [selfTile, ...others];
+  }, [localStream, self, micOn, camOn, handRaised, participants, selfId, streams]);
+
+  const tileGap = stage.width > 0 && stage.width < 640 ? 6 : 10;
+  const tileSize = computeTileSize(tiles.length, Math.max(stage.width, 0), Math.max(stage.height, 0), tileGap);
 
   const send = useCallback((payload) => {
     const ws = wsRef.current;
@@ -502,23 +576,40 @@ export default function MeetingRoom() {
 
       <div className="flex min-h-0 flex-1">
         <main className="flex min-w-0 flex-1 flex-col">
-          <div className="flex-1 overflow-y-auto p-3 sm:p-4">
-            {status === 'connecting' && localStream == null && (
-              <div className="flex h-full items-center justify-center gap-2 text-sm text-white/50"><Spinner /> Connecting to the meeting…</div>
-            )}
-            <div className={`grid gap-3 ${list.length <= 1 ? 'grid-cols-1' : 'sm:grid-cols-2'}`}>
-              <StreamTile stream={localStream} label={self?.displayName || 'You'} role={self?.role} muted={!micOn} videoOff={!camOn} isSelf handRaised={handRaised} />
-              {list.filter((p) => p.userId !== selfId).map((p) => (
-                <StreamTile key={p.userId} stream={streams[p.userId]} label={p.displayName || 'Guest'} role={p.role} muted={Boolean(p.muted)} videoOff={p.video === false} handRaised={Boolean(p.handRaised)} />
+          <div className="relative flex min-h-0 flex-1 overflow-hidden bg-[#050505] p-2 sm:p-3">
+            <div
+              ref={stageRef}
+              className="flex h-full w-full flex-wrap content-center items-center justify-center"
+              style={{ gap: tileGap }}
+            >
+              {tiles.map((tile) => (
+                <VideoTile
+                  key={tile.key}
+                  stream={tile.stream}
+                  label={tile.label}
+                  role={tile.role}
+                  muted={tile.muted}
+                  videoOff={tile.videoOff}
+                  isSelf={tile.isSelf}
+                  handRaised={tile.handRaised}
+                  size={tileSize.width > 0 ? tileSize : null}
+                />
               ))}
             </div>
+            {status === 'connecting' && (
+              <div className="absolute inset-0 grid place-items-center bg-[#050505]">
+                <div className="flex items-center gap-2 text-sm text-white/50"><Spinner /> Connecting to the meeting…</div>
+              </div>
+            )}
           </div>
 
-          <div className="flex items-center justify-center gap-2 border-t border-white/10 px-4 py-3">
-            <button type="button" onClick={toggleMic} disabled={!permissions.microphone && !isHost} className={`grid h-11 w-11 place-items-center rounded-full ${micOn ? 'bg-white/10 hover:bg-white/20' : 'bg-red-500 text-white'} disabled:cursor-not-allowed disabled:opacity-40`} title={!permissions.microphone && !isHost ? 'Microphone disabled by host' : micOn ? 'Mute' : 'Unmute'}>{micOn ? <FiMic /> : <FiMicOff />}</button>
-            <button type="button" onClick={toggleCam} disabled={!permissions.camera && !isHost} className={`grid h-11 w-11 place-items-center rounded-full ${camOn ? 'bg-white/10 hover:bg-white/20' : 'bg-red-500 text-white'} disabled:cursor-not-allowed disabled:opacity-40`} title={!permissions.camera && !isHost ? 'Camera disabled by host' : camOn ? 'Turn camera off' : 'Turn camera on'}>{camOn ? <FiVideo /> : <FiVideoOff />}</button>
-            <button type="button" onClick={toggleHand} aria-pressed={handRaised} className={`inline-flex h-11 items-center gap-2 rounded-full px-4 text-xs font-bold uppercase tracking-wider ${handRaised ? 'bg-amber-400 text-black hover:bg-amber-300' : 'bg-white/10 text-white/80 hover:bg-white/20'}`} title={handRaised ? 'Lower your hand' : 'Raise your hand to ask a question'}><FaHandPaper /> {handRaised ? 'Lower hand' : 'Raise hand'}</button>
-            <button type="button" onClick={leave} className="ml-2 inline-flex items-center gap-2 rounded-full bg-[#e10613] px-4 py-3 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#c40510]"><FiPhoneOff /> Leave</button>
+          <div className="flex flex-wrap items-center justify-center gap-2 px-3 py-3">
+            <div className="flex items-center gap-2 rounded-full bg-[#202124] px-3 py-2 shadow-lg shadow-black/40">
+              <button type="button" onClick={toggleMic} disabled={!permissions.microphone && !isHost} className={`grid h-11 w-11 place-items-center rounded-full text-lg transition ${micOn ? 'bg-[#3c4043] text-white hover:bg-[#4a4d51]' : 'bg-[#ea4335] text-white hover:bg-[#d93025]'} disabled:cursor-not-allowed disabled:opacity-40`} title={!permissions.microphone && !isHost ? 'Microphone disabled by host' : micOn ? 'Mute' : 'Unmute'}>{micOn ? <FiMic /> : <FiMicOff />}</button>
+              <button type="button" onClick={toggleCam} disabled={!permissions.camera && !isHost} className={`grid h-11 w-11 place-items-center rounded-full text-lg transition ${camOn ? 'bg-[#3c4043] text-white hover:bg-[#4a4d51]' : 'bg-[#ea4335] text-white hover:bg-[#d93025]'} disabled:cursor-not-allowed disabled:opacity-40`} title={!permissions.camera && !isHost ? 'Camera disabled by host' : camOn ? 'Turn camera off' : 'Turn camera on'}>{camOn ? <FiVideo /> : <FiVideoOff />}</button>
+              <button type="button" onClick={toggleHand} aria-pressed={handRaised} className={`inline-flex h-11 items-center gap-2 rounded-full px-4 text-xs font-bold uppercase tracking-wider transition ${handRaised ? 'bg-amber-400 text-black hover:bg-amber-300' : 'bg-[#3c4043] text-white/90 hover:bg-[#4a4d51]'}`} title={handRaised ? 'Lower your hand' : 'Raise your hand to ask a question'}><FaHandPaper /> <span className="hidden sm:inline">{handRaised ? 'Lower hand' : 'Raise hand'}</span></button>
+              <button type="button" onClick={leave} className="ml-1 inline-flex h-11 items-center gap-2 rounded-full bg-[#ea4335] px-5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#d93025]"><FiPhoneOff /> Leave</button>
+            </div>
           </div>
         </main>
 
