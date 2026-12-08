@@ -8,6 +8,7 @@ import { attendeesApi } from '../../../api/gate';
 import { apiErrorMessage } from '../../../api/apiClient';
 import { formatNaira, koboToNaira } from '../../steps/helpers';
 import { useCan } from '../../../context/AuthContext';
+import { Select } from '../../admin/ui2';
 
 const money = (kobo) => formatNaira(koboToNaira(kobo));
 const PAGE = 8;
@@ -112,9 +113,7 @@ export default function DashboardHome({ onScan, onEdit, onCreate }) {
         <div className="absolute top-0 right-0 w-96 h-96 bg-brand-black rounded-full blur-3xl pointer-events-none" />
         <div className="flex flex-wrap items-center gap-2 mb-3 text-[10px] font-mono font-bold">
           {event && <span className={`px-2.5 py-0.5 rounded uppercase ${STATUS_BADGE[event.status] || ''}`}>{event.status === 'LIVE' ? '● LIVE & SELLING' : event.status}</span>}
-          <select value={eventId} onChange={(e) => setEventId(e.target.value)} className="bg-neutral-900 border border-neutral-700 text-neutral-200 rounded px-2 py-1 max-w-xs">
-            {events.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}
-          </select>
+          <Select value={eventId} onChange={setEventId} options={events.map((e) => ({ value: e.id, label: e.title }))} className="w-full max-w-xs" />
         </div>
 
         {event && (

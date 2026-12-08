@@ -13,6 +13,7 @@ import { useAuth } from '../context/AuthContext';
 import { ROUTES } from '../config/routes';
 import { formatNaira, koboToNaira } from './steps/helpers';
 import { useCan } from '../context/AuthContext';
+import { Select } from './admin/ui2';
 
 const PAGE_SIZE = 5;
 
@@ -294,7 +295,6 @@ export default function OrganiserEvent({ onCreate, onEdit, onNavigate, onScan })
   };
 
   const orgName = user?.organizerProfile?.organizationName;
-  const selectCls = 'bg-neutral-900 border border-neutral-700 text-white px-3 py-2.5 rounded-xl focus:outline-none focus:border-[#FFBF00]';
 
   const body = (
     <div className="space-y-6">
@@ -360,20 +360,20 @@ export default function OrganiserEvent({ onCreate, onEdit, onNavigate, onScan })
             />
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-            <select value={when} onChange={(e) => setWhen(e.target.value)} className={selectCls}>
-              <option value="all">All Upcoming & Past</option>
-              <option value="upcoming">Upcoming Only</option>
-              <option value="past">Past Only</option>
-            </select>
-            <select value={category} onChange={(e) => setCategory(e.target.value)} className={selectCls}>
-              <option value="all">All Categories</option>
-              {categories.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
-            <select value={sort} onChange={(e) => setSort(e.target.value)} className={selectCls}>
-              <option value="modified">Sort: Last Modified</option>
-              <option value="date">Sort: Date Ascending</option>
-              <option value="sold">Sort: Tickets Sold</option>
-            </select>
+            <Select value={when} onChange={setWhen} className="w-44"
+              options={[
+                { value: 'all', label: 'All Upcoming & Past' },
+                { value: 'upcoming', label: 'Upcoming Only' },
+                { value: 'past', label: 'Past Only' },
+              ]} />
+            <Select value={category} onChange={setCategory} className="w-44"
+              options={[{ value: 'all', label: 'All Categories' }, ...categories.map((c) => ({ value: c, label: c }))]} />
+            <Select value={sort} onChange={setSort} className="w-48"
+              options={[
+                { value: 'modified', label: 'Sort: Last Modified' },
+                { value: 'date', label: 'Sort: Date Ascending' },
+                { value: 'sold', label: 'Sort: Tickets Sold' },
+              ]} />
           </div>
         </div>
 

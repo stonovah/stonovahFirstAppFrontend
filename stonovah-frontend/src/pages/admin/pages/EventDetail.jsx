@@ -159,7 +159,7 @@ export default function EventDetail() {
       {unpub && (
         <ConfirmModal open title="Unpublish this event?" confirmLabel="Unpublish" noteLabel="Internal memo (only admins see this)" noteMin={5} onClose={() => setUnpub(false)} onConfirm={doUnpublish}>
           <p>The event is taken off sale and the organizer is notified. Tickets already issued stay valid and no refunds are created.</p>
-          <label className="block text-[10px] font-bold text-neutral-400 uppercase">Reason<select value={reason} onChange={(x) => setReason(x.target.value)} className={`${sel} w-full mt-1 normal-case`}>{reasons.map((r) => <option key={r} value={r}>{label(r)}</option>)}</select></label>
+          <label className="block text-[10px] font-bold text-neutral-400 uppercase">Reason<Select value={reason} onChange={setReason} options={reasons.map((r) => ({ value: r, label: label(r) }))} className="mt-1 w-full" /></label>
         </ConfirmModal>
       )}
       {convertOpen && (

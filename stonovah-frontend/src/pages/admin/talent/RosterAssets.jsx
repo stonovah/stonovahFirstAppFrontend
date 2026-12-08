@@ -4,7 +4,9 @@ import toast from 'react-hot-toast';
 import { useLoad } from '../adminBits';
 import { adminTalentApi as A } from '../../../api/adminTalent';
 import { MEDIA_TYPES, validateFiles, toIso } from '../../../utils/talentForms';
+import { Select } from '../ui2';
 import { Panel, Button, Badge, Empty, AField, inputCls, useAction, fmtDate, statusTone, pretty, openSigned } from './talentKit';
+import { confirmDialog } from '../../../components/ConfirmDialog';
 
 const KINDS = ['PHOTO', 'VIDEO', 'AUDIO', 'DOCUMENT'];
 const fileCls = 'text-sm text-white/60 file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-xs file:font-bold file:text-white';
@@ -53,7 +55,7 @@ export function MediaPanel({ id, canImport = false }) {
           <input type="file" multiple accept="image/*,video/mp4,video/webm,audio/*,.pdf" onChange={pick} className={fileCls} />
         </AField>
         <AField label="Type">
-          <select className={inputCls} value={kind} onChange={(e) => setKind(e.target.value)}>{KINDS.map((k) => <option key={k} value={k}>{pretty(k)}</option>)}</select>
+          <Select value={kind} onChange={setKind} options={KINDS.map((k) => ({ value: k, label: pretty(k) }))} className="w-full" />
         </AField>
         <AField label="Title"><input className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Headshot, showreel…" /></AField>
       </div>
@@ -78,7 +80,7 @@ export function MediaPanel({ id, canImport = false }) {
                   {m.isPrivate
                     ? <Button variant="ghost" onClick={() => openSigned(() => A.talent.media.download(id, m.id))}>Open</Button>
                     : <a className="rounded-lg bg-white/[0.06] px-3 py-2 text-[11px] font-bold uppercase tracking-[0.1em] text-white/80 hover:bg-white/[0.12]" href={m.url} target="_blank" rel="noopener noreferrer">Open</a>}
-                  <Button variant="danger" busy={isBusy(`del-media-${m.id}`)} onClick={() => window.confirm('Delete this file?') && run(`del-media-${m.id}`, () => A.talent.media.remove(id, m.id), 'Deleted', q.reload)}>Delete</Button>
+                  <Button variant="danger" busy={isBusy(`del-media-${m.id}`)} onClick={async () => { if (!(await confirmDialog({ title: 'Delete this file?', message: 'It is removed from the talent profile and any public links.', confirmLabel: 'Delete' }))) return; run(`del-media-${m.id}`, () => A.talent.media.remove(id, m.id), 'Deleted', q.reload); }}>Delete</Button>
                 </div>
               </div>
             </li>
@@ -124,7 +126,7 @@ export function CreditsPanel({ id }) {
               <span className="text-white/80">{c.title}{c.role && <span className="text-white/40"> — {c.role}</span>}{c.year && <span className="text-white/40"> ({c.year})</span>}</span>
               <span className="flex items-center gap-2">
                 {c.verified ? <Badge tone="green">Verified</Badge> : <Button variant="ghost" busy={isBusy(`verify-${c.id}`)} onClick={() => run(`verify-${c.id}`, () => A.talent.credits.verify(id, c.id), 'Verified', q.reload)}>Verify</Button>}
-                <Button variant="danger" busy={isBusy(`del-credit-${c.id}`)} onClick={() => window.confirm('Delete this credit?') && run(`del-credit-${c.id}`, () => A.talent.credits.remove(id, c.id), 'Deleted', q.reload)}>Delete</Button>
+                <Button variant="danger" busy={isBusy(`del-credit-${c.id}`)} onClick={async () => { if (!(await confirmDialog({ title: 'Delete this credit?', message: 'It is removed from the talent profile.', confirmLabel: 'Delete' }))) return; run(`del-credit-${c.id}`, () => A.talent.credits.remove(id, c.id), 'Deleted', q.reload); }}>Delete</Button>
               </span>
             </li>
           ))}
@@ -154,7 +156,7 @@ export function AvailabilityPanel({ id }) {
       <div className="mb-5 grid items-end gap-3 sm:grid-cols-[1fr_1fr_9rem_auto]">
         <AField label="From"><input type="datetime-local" className={inputCls} value={f.startsAt} onChange={(e) => setF((p) => ({ ...p, startsAt: e.target.value }))} /></AField>
         <AField label="To"><input type="datetime-local" className={inputCls} value={f.endsAt} onChange={(e) => setF((p) => ({ ...p, endsAt: e.target.value }))} /></AField>
-        <AField label="Status"><select className={inputCls} value={f.status} onChange={(e) => setF((p) => ({ ...p, status: e.target.value }))}>{SLOT_STATUSES.map((s) => <option key={s} value={s}>{pretty(s)}</option>)}</select></AField>
+        <AField label="Status"><Select value={f.status} onChange={(v) => setF((p) => ({ ...p, status: v }))} options={SLOT_STATUSES.map((s) => ({ value: s, label: pretty(s) }))} className="w-full" /></AField>
         <Button busy={isBusy('add-slot')} onClick={add}>Add slot</Button>
       </div>
       {rows.length === 0 && !q.loading ? <Empty>No slots. Public profiles show open dates only.</Empty> : (

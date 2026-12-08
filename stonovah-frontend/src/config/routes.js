@@ -18,7 +18,7 @@ export const ROUTES = {
 export const homeFor = (user, from) => {
   const usable = from && from !== ROUTES.login;
   if (user.role === 'ADMIN') return usable && from.startsWith('/admin') ? from : ROUTES.adminHome;
-  if (user.role === 'CUSTOMER') return usable && from.startsWith('/publishing') && !from.startsWith('/publishing/sell') ? from : ROUTES.customerLibrary;
+  if (user.role === 'CUSTOMER') return ROUTES.customerDashboard;
   if (user.role === 'SELLER') return usable && from.startsWith('/seller') ? from : ROUTES.sellerHome;
   if (user.role === 'STAFF') return usable && !from.startsWith('/admin') && !from.startsWith('/seller') ? from : ROUTES.organizerDashboard;
   const p = user.organizerProfile;

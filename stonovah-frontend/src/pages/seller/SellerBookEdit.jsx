@@ -57,7 +57,8 @@ export default function SellerBookEdit() {
   const canPrice = !['PENDING_REVIEW', 'REMOVED'].includes(b.status);
   const priceKobo = Math.round(Number(price) * 100);
   const keep = b.royaltyPreview.commissionRate;
-  const canDelete = ['DRAFT', 'NEEDS_CHANGES'].includes(b.status) && !b.publishedAt;
+  const canDeleteDraft = ['DRAFT', 'NEEDS_CHANGES'].includes(b.status) && !b.publishedAt;
+  const canDeleteBook = ['LIVE', 'UNPUBLISHED'].includes(b.status);
   const run = async (key, fn, ok) => { setBusy(key); try { const r = await fn(); if (ok) toast.success(ok); return r; } catch (e) { toast.error(apiErrorMessage(e)); return null; } finally { setBusy(''); } };
 
   const body = () => Object.fromEntries(changed.map((k) => [k, ['pageCount', 'wordCount'].includes(k) ? (f[k] === '' ? null : Number(f[k])) : f[k]]));
@@ -163,20 +164,34 @@ export default function SellerBookEdit() {
         </Section>
       )}
 
-      {(live || canDelete) && (
+      {(live || canDeleteDraft || canDeleteBook) && (
         <Card className="flex flex-wrap items-center justify-between gap-4 border-red-500/20 p-6">
-          <p className="text-sm text-white/60">{live ? 'Take this book off sale. Readers who already bought it keep their downloads.' : 'Delete this draft and its files. This cannot be undone.'}</p>
-          <Btn variant="soft" onClick={() => setConfirm(live ? 'unpublish' : 'delete')}>{live ? 'Unpublish' : 'Delete draft'}</Btn>
+          <div className="max-w-2xl">
+            <p className="text-sm text-white/60">
+              {canDeleteDraft ? 'Delete this draft and its files. This cannot be undone.'
+                : live ? 'Take this book off sale. Readers who already bought it keep their copies.'
+                : 'Delete this book. It disappears from the store and your catalogue.'}
+            </p>
+            {canDeleteBook && <p className="mt-1 text-[11px] text-white/40">Deleting is permanent. Readers who already bought it keep their copies in their library.</p>}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {live && <Btn variant="soft" onClick={() => setConfirm('unpublish')}>Unpublish</Btn>}
+            <Btn variant="soft" onClick={() => setConfirm(canDeleteDraft ? 'deleteDraft' : 'deleteBook')}>{canDeleteDraft ? 'Delete draft' : 'Delete book'}</Btn>
+          </div>
         </Card>
       )}
 
-      <ConfirmModal open={!!confirm} title={confirm === 'delete' ? 'Delete this draft?' : 'Unpublish this book?'} confirmLabel={confirm === 'delete' ? 'Delete' : 'Unpublish'} onClose={() => setConfirm(null)}
+      <ConfirmModal open={!!confirm} title={confirm === 'deleteDraft' ? 'Delete this draft?' : confirm === 'deleteBook' ? 'Delete this book?' : 'Unpublish this book?'} confirmLabel={confirm === 'unpublish' ? 'Unpublish' : confirm === 'deleteDraft' ? 'Delete' : 'Delete book'} onClose={() => setConfirm(null)}
         onConfirm={async () => {
-          const ok = confirm === 'delete' ? await run('x', () => publishingSellerApi.books.remove(id).then(() => true), 'Draft deleted') : await run('x', () => publishingSellerApi.books.unpublish(id), 'Book unpublished');
+          const ok = confirm === 'unpublish'
+            ? await run('x', () => publishingSellerApi.books.unpublish(id), 'Book unpublished')
+            : await run('x', () => publishingSellerApi.books.remove(id).then(() => true), confirm === 'deleteDraft' ? 'Draft deleted' : 'Book deleted');
           setConfirm(null);
-          if (ok) { if (confirm === 'delete') navigate('/seller/books', { replace: true }); else reload(); }
+          if (ok) { if (confirm === 'unpublish') reload(); else navigate('/seller/books', { replace: true }); }
         }}>
-        {confirm === 'delete' ? 'The draft and its uploaded files will be removed.' : 'The book disappears from the store. You can change it and submit it again.'}
+        {confirm === 'deleteDraft' ? 'The draft and its uploaded files will be removed.'
+          : confirm === 'deleteBook' ? 'The book will be removed from the store and your catalogue. Readers who already bought it keep their copies. This cannot be undone.'
+          : 'The book disappears from the store. You can change it and submit it again.'}
       </ConfirmModal>
     </>
   );

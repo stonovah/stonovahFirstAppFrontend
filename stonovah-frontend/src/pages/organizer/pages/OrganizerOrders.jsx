@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { FiDownload, FiSearch, FiMail, FiRotateCcw, FiCopy } from 'react-icons/fi';
 import { Card, Pill, Btn, PageHeader, Modal, CountUp } from '../../admin/ui';
-import { FormField, inputCls, Pagination } from '../../admin/ui2';
+import { FormField, inputCls, Pagination, Select } from '../../admin/ui2';
 import { BarChart } from '../orgUi';
 import { eventsApi } from '../../../api/events';
 import { salesApi } from '../../../api/sales';
@@ -111,10 +111,7 @@ export default function OrganizerOrders() {
   return (
     <>
       <PageHeader eyebrow="ORGANIZER PORTAL / SALES LEDGER" title="Attendees & Orders" desc="Every order and attendee across your productions. Resend tickets, review payments and request refunds.">
-        <select value={ev} onChange={(e) => setEv(e.target.value)} className="bg-black text-white border border-black rounded-xl px-3 py-2.5 text-xs font-mono">
-          <option value="">All events</option>
-          {events.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}
-        </select>
+        <Select value={ev} onChange={setEv} options={[{ value: '', label: 'All events' }, ...events.map((e) => ({ value: e.id, label: e.title }))]} className="w-full sm:w-64" />
         <Btn variant="dark" onClick={exportCsv}><FiDownload /> Export CSV</Btn>
       </PageHeader>
 
@@ -150,21 +147,9 @@ export default function OrganizerOrders() {
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tab === 'orders' ? 'Search order ID, buyer or email…' : 'Search attendee, email, ticket code or order…'} className={`${sel} w-full pl-9`} />
         </div>
         {tab === 'orders' ? (
-          <select value={orderStatus} onChange={(e) => setOrderStatus(e.target.value)} className={sel}>
-            <option value="">Status: All</option>
-            <option value="PAID">Paid</option>
-            <option value="PENDING">Awaiting payment</option>
-            <option value="REFUND_REQUESTED">Refund requested</option>
-            <option value="REFUNDED">Refunded</option>
-            <option value="FAILED">Failed</option>
-          </select>
+          <Select value={orderStatus} onChange={setOrderStatus} options={[{ value: '', label: 'Status: All' }, { value: 'PAID', label: 'Paid' }, { value: 'PENDING', label: 'Awaiting payment' }, { value: 'REFUND_REQUESTED', label: 'Refund requested' }, { value: 'REFUNDED', label: 'Refunded' }, { value: 'FAILED', label: 'Failed' }]} className="w-full sm:w-48" />
         ) : (
-          <select value={attStatus} onChange={(e) => setAttStatus(e.target.value)} className={sel}>
-            <option value="">Check-in: All</option>
-            <option value="VALID">Not yet scanned</option>
-            <option value="USED">Checked in</option>
-            <option value="VOID">Cancelled</option>
-          </select>
+          <Select value={attStatus} onChange={setAttStatus} options={[{ value: '', label: 'Check-in: All' }, { value: 'VALID', label: 'Not yet scanned' }, { value: 'USED', label: 'Checked in' }, { value: 'VOID', label: 'Cancelled' }]} className="w-full sm:w-48" />
         )}
       </Card>
 

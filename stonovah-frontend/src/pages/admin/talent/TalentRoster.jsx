@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { PageHeader } from '../ui';
+import { Select } from '../ui2';
 import { useLoad } from '../adminBits';
 import { adminTalentApi as A } from '../../../api/adminTalent';
 import { apiErrorMessage } from '../../../api/apiClient';
@@ -79,10 +80,7 @@ export default function TalentRoster() {
           <Panel>
             <input className={`${inputCls} mb-3`} placeholder="Search name or reference…" value={term}
               onChange={(e) => { setTerm(e.target.value); setPage(1); }} aria-label="Search roster" />
-            <select className={`${inputCls} mb-3`} value={category} onChange={(e) => { setCategory(e.target.value); setPage(1); }} aria-label="Filter by category">
-              <option value="">All categories</option>
-              {categories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
-            </select>
+            <Select className="mb-3 w-full" value={category} onChange={(v) => { setCategory(v); setPage(1); }} options={[{ value: '', label: 'All categories' }, ...categories.map((c) => ({ value: c.name, label: c.name }))]} ariaLabel="Filter by category" />
             <FilterPills options={STATUSES} value={status} onChange={(v) => { setStatus(v); setPage(1); }} />
             {list.error && <p className="mt-3 text-sm text-red-300">{list.error}</p>}
             <ul className="mt-4 divide-y divide-white/[0.06]">
@@ -113,10 +111,7 @@ export default function TalentRoster() {
           <div className="space-y-3">
             <AField label="Name"><input className={inputCls} value={n.name} onChange={(e) => setN((p) => ({ ...p, name: e.target.value }))} /></AField>
             <AField label="Category">
-              <select className={inputCls} value={n.category} onChange={(e) => setN((p) => ({ ...p, category: e.target.value }))}>
-                <option value="">Choose one</option>
-                {categories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
-              </select>
+              <Select className="w-full" value={n.category} onChange={(v) => setN((p) => ({ ...p, category: v }))} options={[{ value: '', label: 'Choose one' }, ...categories.map((c) => ({ value: c.name, label: c.name }))]} />
             </AField>
             <AField label="URL slug (optional)"><input className={inputCls} value={n.slug} onChange={(e) => setN((p) => ({ ...p, slug: e.target.value }))} placeholder="Generated from the name if empty" /></AField>
             <AField label="Profile photo (optional)" hint="JPG, PNG, WEBP or GIF, up to 15 MB. This becomes the public card image.">

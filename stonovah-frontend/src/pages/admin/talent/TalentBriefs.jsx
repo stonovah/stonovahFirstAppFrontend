@@ -11,6 +11,7 @@ import {
   Panel, Button, Badge, Pager, Empty, FilterPills, Dialog, Info, AField, SplitView, inputCls, mono,
   useDebounced, useAction, fmtDate, statusTone, pretty,
 } from './talentKit';
+import { confirmDialog } from '../../../components/ConfirmDialog';
 
 const STATUSES = [['', 'All'], ['DRAFT', 'New'], ['SENT', 'Sent'], ['CONVERTED', 'Converted'], ['DECLINED', 'Declined']];
 const BASE = '/api/admin/talent-management/custom-briefs';
@@ -78,8 +79,10 @@ function Detail({ id, onChanged }) {
           <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-white/[0.06] pt-4">
             <AField label="Days each"><input type="number" min="1" max="60" className={`${inputCls} w-24`} value={days} onChange={(e) => setDays(e.target.value)} /></AField>
             <Button busy={isBusy('assign')} disabled={picked.length === 0}
-              onClick={() => window.confirm(`Convert this brief into a hire request for ${picked.length} talent?`)
-                && run(() => A.briefs.convert(id, { items: picked.map((talentId) => ({ talentId, days: Math.max(1, Number(days) || 1), sessions: 1 })) }), 'Converted to a hire request', (r) => navigate(`/admin/talent/hire-requests?id=${r.hireRequestId}`))}>
+              onClick={async () => {
+                if (!(await confirmDialog({ title: `Convert this brief into a hire request for ${picked.length} talent?`, message: 'A new hire request is created from this shortlist.', confirmLabel: 'Convert' }))) return;
+                run(() => A.briefs.convert(id, { items: picked.map((talentId) => ({ talentId, days: Math.max(1, Number(days) || 1), sessions: 1 })) }), 'Converted to a hire request', (r) => navigate(`/admin/talent/hire-requests?id=${r.hireRequestId}`));
+              }}>
               Convert {picked.length || ''} to hire request
             </Button>
           </div>
@@ -103,13 +106,13 @@ function Detail({ id, onChanged }) {
       <Panel title="Actions">
         <div className="flex flex-wrap gap-2">
           <Button busy={isBusy('status-REVIEWING')} disabled={closed}
-            onClick={() => window.confirm(`Email the private brief link to ${b.clientEmail}?`) && run(() => A.briefs.send(id), 'Sent to client', refresh)}>
+            onClick={async () => { if (!(await confirmDialog({ title: `Email the private brief link to ${b.clientEmail}?`, message: 'The client receives a private link to review the shortlist.', confirmLabel: b.status === 'SENT' ? 'Resend' : 'Send' }))) return; run(() => A.briefs.send(id), 'Sent to client', refresh); }}>
             {b.status === 'SENT' ? 'Resend to client' : 'Send to client'}
           </Button>
           <Button variant="ghost" busy={isBusy('pdf')} onClick={() => run('pdf', () => downloadFile(`${BASE}/${id}/pdf`, `brief-${b.ref}.pdf`))}>Download PDF</Button>
           <Button variant="danger" disabled={closed} onClick={() => setDlg('decline')}>Decline</Button>
           <Button variant="ghost" busy={isBusy('action')}
-            onClick={() => window.confirm('Revoke the client’s private link?') && run('revoke', () => A.briefs.revokeToken(id), 'Link revoked', refresh)}>Revoke client link</Button>
+            onClick={async () => { if (!(await confirmDialog({ title: 'Revoke the client’s private link?', message: 'They will no longer be able to view the shortlist.', confirmLabel: 'Revoke' }))) return; run('revoke', () => A.briefs.revokeToken(id), 'Link revoked', refresh); }}>Revoke client link</Button>
         </div>
       </Panel>
 

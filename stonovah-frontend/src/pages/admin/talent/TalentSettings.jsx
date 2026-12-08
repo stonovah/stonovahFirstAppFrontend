@@ -2,10 +2,11 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { PageHeader } from '../ui';
-import { Toggle } from '../ui2';
+import { Toggle, Select } from '../ui2';
 import { useLoad } from '../adminBits';
 import { adminTalentApi as A } from '../../../api/adminTalent';
 import { Panel, Button, Badge, Pager, Empty, FilterPills, AField, inputCls, mono, useAction, fmtDate } from './talentKit';
+import { confirmDialog } from '../../../components/ConfirmDialog';
 import toast from 'react-hot-toast';
 import { settingsToForm, settingsFromForm, changedSettingsKeys } from '../../../utils/talentAdminForms';
 
@@ -105,7 +106,7 @@ function SectionForm({ name, settings, onSaved }) {
             ) : (
               <AField label={d.label}>
                 {d.type === 'select' ? (
-                  <select className={inputCls} value={form[d.key]} onChange={(e) => setForm((p) => ({ ...p, [d.key]: e.target.value }))}>{d.options.map((o) => <option key={o} value={o}>{o}</option>)}</select>
+                  <Select className="w-full" value={form[d.key]} onChange={(v) => setForm((p) => ({ ...p, [d.key]: v }))} options={d.options.map((o) => ({ value: o, label: o }))} />
                 ) : d.type === 'textarea' || d.type === 'list' ? (
                   <textarea rows={d.type === 'list' ? 4 : 3} className={inputCls} value={form[d.key]} onChange={(e) => setForm((p) => ({ ...p, [d.key]: e.target.value }))} />
                 ) : (
@@ -220,7 +221,7 @@ export default function TalentSettings() {
     <div className="space-y-6">
       <PageHeader eyebrow="Talent management" title="Settings" desc="Policies, commission, workflow and the emails your clients and applicants receive.">
         <Button variant="danger" busy={busy}
-          onClick={() => window.confirm('Reset ALL talent settings to their defaults? This replaces every section.') && run(() => A.settings.reset(), 'Settings reset', q.reload)}>Reset to defaults</Button>
+          onClick={async () => { if (!(await confirmDialog({ title: 'Reset ALL talent settings to their defaults?', message: 'This replaces every section with the default values.', confirmLabel: 'Reset' }))) return; run(() => A.settings.reset(), 'Settings reset', q.reload); }}>Reset to defaults</Button>
       </PageHeader>
       <FilterPills options={TABS} value={tab} onChange={(v) => setSp({ tab: v }, { replace: true })} />
       {q.error && <p className="rounded-lg bg-red-500/10 p-3 text-sm text-red-300">{q.error}</p>}

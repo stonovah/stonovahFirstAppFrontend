@@ -10,6 +10,7 @@ import { eventsApi } from '../api/events';
 import { checkinApi, attendeesApi } from '../api/gate';
 import { apiErrorMessage } from '../api/apiClient';
 import { useCan } from '../context/AuthContext';
+import { Select } from './admin/ui2';
 
 const POLL_MS = 8000;
 const CAMERA_ELEMENT = 'qr-reader';
@@ -227,12 +228,10 @@ export default function CheckIn() {
               <FiActivity className="text-lg animate-pulse" />
             </div>
             <div className="min-w-0">
-              <select
-                value={eventId} onChange={(e) => setEventId(e.target.value)}
-                className="bg-neutral-900 border border-neutral-700 rounded-lg px-2 py-1 text-sm font-bold max-w-full focus:outline-none focus:border-[#FFBF00]"
-              >
-                {events.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}
-              </select>
+              <Select
+                value={eventId} onChange={setEventId} className="w-64 max-w-full"
+                options={events.map((e) => ({ value: e.id, label: e.title }))}
+              />
               <p className="text-[10px] font-mono text-neutral-500 mt-1 truncate">{selected?.venue || 'Venue not set'}</p>
             </div>
           </div>

@@ -7,6 +7,7 @@ import Navbar from '../components/Navbar/Navbar';
 import Footer from '../components/Footer/Footer';
 import { WorkCard } from '../components/portfolio/RecentWork';
 import { usePastEvents } from './public/publicLive';
+import { Select } from './admin/ui2';
 
 const sel = 'bg-black text-white px-4 py-3 rounded-lg border border-black focus:outline-none focus:ring-2 focus:ring-red-600 text-xs';
 
@@ -43,8 +44,10 @@ export default function Portfolio() {
             <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 text-sm" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by event, client or location…" className={`${sel} w-full pl-10 placeholder:text-neutral-500`} />
           </div>
-          <select value={scope} onChange={(e) => setScope(e.target.value)} className={sel} aria-label="Service"><option value="">All services</option>{scopes.map((s) => <option key={s}>{s}</option>)}</select>
-          <select value={year} onChange={(e) => setYear(e.target.value)} className={sel} aria-label="Year"><option value="">All years</option>{years.map((y) => <option key={y}>{y}</option>)}</select>
+          <Select value={scope} onChange={setScope} className="w-full md:w-44" ariaLabel="Service"
+            options={[{ value: '', label: 'All services' }, ...scopes.map((s) => ({ value: s, label: s }))]} />
+          <Select value={year} onChange={setYear} className="w-full md:w-32" ariaLabel="Year"
+            options={[{ value: '', label: 'All years' }, ...years.map((y) => ({ value: String(y), label: String(y) }))]} />
         </div>
 
         {loading && <p className="text-xs font-mono font-bold text-white/70 uppercase">Loading…</p>}

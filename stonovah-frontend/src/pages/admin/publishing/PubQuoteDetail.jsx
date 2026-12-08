@@ -12,6 +12,7 @@ import { adminPublishingApi as A } from '../../../api/adminPublishing';
 import { usePubAccess } from './usePubAccess';
 import { mono, ngn, nairaStr, d10, QUOTE_STATUS, REQ_STATUS, pct } from './pubAdmin';
 import { Tag, useStaffOptions } from './pubAdminBits';
+import { confirmDialog } from '../../../components/ConfirmDialog';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -106,7 +107,7 @@ function Editor({ q, reload }) {
   const dirty = Object.keys(body()).length > 0;
   const run = async (fn, ok) => { setBusy(true); try { const r = await fn(); if (ok) toast.success(ok); reload(); return r; } catch (e) { toast.error(apiErrorMessage(e)); return null; } finally { setBusy(false); } };
   const send = async () => {
-    if (dirty && !window.confirm('You have unsaved changes that will not be in the quote. Send anyway?')) return;
+    if (dirty && !(await confirmDialog({ title: 'Send this quote?', message: 'You have unsaved changes that will not be in the quote.', confirmLabel: 'Send anyway' }))) return;
     const r = await run(() => A.quotes.send(q.id));
     if (r) setSent(r);
   };

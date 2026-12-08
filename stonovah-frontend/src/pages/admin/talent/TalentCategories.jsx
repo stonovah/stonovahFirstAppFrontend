@@ -3,10 +3,11 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { PageHeader } from '../ui';
-import { Toggle } from '../ui2';
+import { Toggle, Select } from '../ui2';
 import { useLoad } from '../adminBits';
 import { adminTalentApi as A } from '../../../api/adminTalent';
 import { Panel, Button, Badge, Pager, Empty, Dialog, AField, SplitView, inputCls, useDebounced, useAction, pretty } from './talentKit';
+import { confirmDialog } from '../../../components/ConfirmDialog';
 
 // ───────── facets ─────────
 // Facet types: only "select" appears in the API docs. "text" is assumed: confirm with the backend.
@@ -60,7 +61,7 @@ function FacetsPanel({ categoryId }) {
               <div className="flex items-center gap-3">
                 <Toggle label={`${x.label} active`} on={x.active} onChange={(on) => toggleActive(x, on)} />
                 <Button variant="ghost" onClick={() => open(x)}>Edit</Button>
-                <Button variant="danger" busy={isBusy('action')} onClick={() => window.confirm(`Delete the “${x.label}” facet?`) && run(() => A.facets.remove(x.id), 'Facet deleted', q.reload)}>Delete</Button>
+                <Button variant="danger" busy={isBusy('action')} onClick={async () => { if (!(await confirmDialog({ title: `Delete the “${x.label}” facet?`, message: 'Talent values saved for this facet are removed.', confirmLabel: 'Delete' }))) return; run(() => A.facets.remove(x.id), 'Facet deleted', q.reload); }}>Delete</Button>
               </div>
             </li>
           ))}
@@ -74,7 +75,7 @@ function FacetsPanel({ categoryId }) {
               <AField label="Label"><input className={inputCls} value={editing.label} onChange={(e) => setEditing((p) => ({ ...p, label: e.target.value }))} placeholder="Genre" /></AField>
               <AField label="Key"><input className={inputCls} value={editing.key} onChange={(e) => setEditing((p) => ({ ...p, key: e.target.value }))} placeholder="genre" /></AField>
             </div>
-            <AField label="Type"><select className={inputCls} value={editing.type} onChange={(e) => setEditing((p) => ({ ...p, type: e.target.value }))}>{FACET_TYPES.map((t) => <option key={t} value={t}>{pretty(t)}</option>)}</select></AField>
+            <AField label="Type"><Select className="w-full" value={editing.type} onChange={(v) => setEditing((p) => ({ ...p, type: v }))} options={FACET_TYPES.map((t) => ({ value: t, label: pretty(t) }))} /></AField>
             {editing.type === 'select' && <AField label="Options (one per line)"><textarea rows={5} className={inputCls} value={editing.options} onChange={(e) => setEditing((p) => ({ ...p, options: e.target.value }))} /></AField>}
             <AField label="Sort order"><input inputMode="numeric" className={inputCls} value={editing.sortOrder} onChange={(e) => setEditing((p) => ({ ...p, sortOrder: e.target.value }))} /></AField>
             <label className="flex items-center gap-2 text-sm text-white/70"><input type="checkbox" className="h-4 w-4 accent-[#e10613]" checked={editing.required} onChange={(e) => setEditing((p) => ({ ...p, required: e.target.checked }))} />Required on every profile</label>
@@ -138,7 +139,7 @@ function CategoryEditor({ id, onChanged, onDeleted }) {
         <div className="mt-5 flex flex-wrap gap-2">
           <Button busy={isBusy('save')} disabled={!dirty} onClick={save}>{dirty ? 'Save changes' : 'Saved'}</Button>
           <Button variant="ghost" busy={isBusy('publish')} onClick={() => run('publish', () => A.categories.publish(id), 'Published', refresh)}>Publish</Button>
-          <Button variant="danger" busy={isBusy('action')} onClick={() => window.confirm(`Delete “${c.name}”? This can’t be undone.`) && run(() => A.categories.remove(id), 'Category deleted', onDeleted)}>Delete</Button>
+          <Button variant="danger" busy={isBusy('action')} onClick={async () => { if (!(await confirmDialog({ title: `Delete “${c.name}”?`, message: 'This cannot be undone.', confirmLabel: 'Delete' }))) return; run(() => A.categories.remove(id), 'Category deleted', onDeleted); }}>Delete</Button>
         </div>
       </Panel>
       <FacetsPanel categoryId={id} />

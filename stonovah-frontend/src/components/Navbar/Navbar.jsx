@@ -56,6 +56,19 @@ const PUBLISHING_MENU = [
   },
 ];
 
+const MUSIC_MENU = [
+  {
+    heading: 'Music',
+    items: [
+      { name: 'Music Home', to: '/music' },
+      { name: 'Services', to: '/music/services' },
+      { name: 'Our Work', to: '/music/work' },
+      { name: 'Build a Package', to: '/music/request' },
+      { name: 'FAQ', to: '/music/faq' },
+    ],
+  },
+];
+
 const TALENT_MENU = [
   {
     heading: 'Talent',
@@ -66,6 +79,30 @@ const TALENT_MENU = [
       { name: 'Join the Roster', to: '/talent/apply' },
       { name: 'Shortlist', to: '/talent/shortlist' },
       { name: 'Request a Booking', to: '/talent/hire' },
+    ],
+  },
+];
+
+const DISTRIBUTION_MENU = [
+  {
+    heading: 'Distribution',
+    items: [
+      { name: 'Distribution Home', to: '/distribution' },
+      { name: 'Submit Work', to: '/distribution/submit' },
+      { name: 'FAQ', to: '/distribution#faqs' },
+    ],
+  },
+];
+
+const ACADEMY_MENU = [
+  {
+    heading: 'Stonovah Academy',
+    items: [
+      { name: 'Academy Home', to: '/academy' },
+      { name: 'Browse Courses', to: '/academy#courses' },
+      { name: 'Live Classes', to: '/academy#live-classes' },
+      { name: 'My Learning', to: '/publishing/dashboard?tab=learning' },
+      { name: 'My Certificates', to: '/publishing/dashboard?tab=certificates' },
     ],
   },
 ];
@@ -100,13 +137,12 @@ const EVENT_MENU = [
 
 const navLinks = [
   { name: 'PRODUCTION', to: '/production', menu: PRODUCTION_MENU },
-  { name: 'MUSIC', href: '/#arms' },
+  { name: 'MUSIC', to: '/music', menu: MUSIC_MENU },
   { name: 'TALENT MANAGEMENT', to: '/talent', menu: TALENT_MENU },
-  { name: 'DISTRIBUTION', href: '/#arms' },
+  { name: 'DISTRIBUTION', to: '/distribution', menu: DISTRIBUTION_MENU },
   { name: 'PUBLISHING', to: '/publishing', menu: PUBLISHING_MENU },
   { name: 'EVENTS', to: '/events', menu: EVENT_MENU },
-  { name: 'LEARNING', href: '/#arms' },
-  { name: 'CONTACT', to: '/request-service' },
+  { name: 'ACADEMY', to: '/academy', menu: ACADEMY_MENU },
 ];
 
 const ghostBtn = 'bg-transparent border border-[#FFBF00] text-[#FFBF00] font-bold text-xs px-4 py-2 rounded hover:bg-brand-black hover:text-white transition-all text-center';

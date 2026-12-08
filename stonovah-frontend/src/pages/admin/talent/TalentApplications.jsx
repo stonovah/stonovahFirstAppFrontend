@@ -9,6 +9,7 @@ import {
   Panel, Button, Badge, Pager, Empty, FilterPills, Dialog, Info, AField, SplitView, inputCls, mono,
   useDebounced, useAction, fmtDate, statusTone, pretty, openSigned, scalarEntries,
 } from './talentKit';
+import { confirmDialog, alertDialog } from '../../../components/ConfirmDialog';
 
 const STATUSES = [['', 'All'], ['SUBMITTED', 'Submitted'], ['REVIEWING', 'Reviewing'], ['ACCEPTED', 'Accepted'], ['DECLINED', 'Declined'], ['DRAFT', 'Drafts']];
 
@@ -113,15 +114,19 @@ function Detail({ id, onChanged }) {
           <Button variant="ghost" disabled={closed} onClick={() => setDlg('materials')}>Request materials</Button>
           <Button variant="ghost" disabled={closed} onClick={() => setDlg('meeting')}>Schedule meeting</Button>
           <Button busy={isBusy('accept')} disabled={closed}
-            onClick={() => window.confirm(`Accept ${a.fullName}? This creates a talent profile and publishes it to the public roster.`)
-              && run('accept', () => A.applications.accept(id), 'Application accepted and published', async (r) => {
+            onClick={async () => {
+              if (!(await confirmDialog({ title: `Accept ${a.fullName}?`, message: 'This creates a talent profile and publishes it to the public roster.', confirmLabel: 'Accept' }))) return;
+              run('accept', () => A.applications.accept(id), 'Application accepted and published', async (r) => {
                 setAccepted(r.talent);
                 await refresh();
-              })}>Accept</Button>
+              });
+            }}>Accept</Button>
           <Button variant="danger" disabled={closed} onClick={() => setDlg('decline')}>Decline</Button>
           <Button variant="ghost" busy={isBusy('revoke')}
-            onClick={() => window.confirm('Revoke the applicant’s private link? They will no longer be able to view or add documents.')
-              && run('revoke', () => A.applications.revokeToken(id), 'Link revoked', refresh)}>Revoke applicant link</Button>
+            onClick={async () => {
+              if (!(await confirmDialog({ title: 'Revoke the applicant’s private link?', message: 'They will no longer be able to view or add documents.', confirmLabel: 'Revoke' }))) return;
+              run('revoke', () => A.applications.revokeToken(id), 'Link revoked', refresh);
+            }}>Revoke applicant link</Button>
         </div>
       </Panel>
 
@@ -180,7 +185,7 @@ export default function TalentApplications() {
     <div className="space-y-6">
       <PageHeader eyebrow="Talent management" title="Applications" desc="Review, screen and onboard people applying to join the roster.">
         <Button variant="ghost" busy={isBusy('revoke')}
-          onClick={() => run(() => A.applications.dispatchPending(), null, (r) => alert(`Dispatched ${r.sent} of ${r.pending} pending applications.`))}>
+          onClick={() => run(() => A.applications.dispatchPending(), null, (r) => alertDialog({ title: 'Dispatch complete', message: `Dispatched ${r.sent} of ${r.pending} pending applications.` }))}>
           Dispatch pending
         </Button>
       </PageHeader>

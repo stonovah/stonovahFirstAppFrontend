@@ -15,11 +15,25 @@ body {
 
 button:not(:disabled),
 [role="button"]:not([aria-disabled="true"]),
-a[href] {
+[role="option"],
+[role="tab"],
+[role="switch"]:not([aria-disabled="true"]),
+[role="menuitem"],
+[role="checkbox"]:not([aria-disabled="true"]),
+[role="radio"]:not([aria-disabled="true"]),
+a[href],
+summary,
+label[for],
+select:not(:disabled),
+input[type="checkbox"]:not(:disabled),
+input[type="radio"]:not(:disabled),
+[tabindex]:not([tabindex="-1"]) {
   cursor: pointer;
 }
 
 button:disabled,
+select:disabled,
+input:disabled,
 [aria-disabled="true"] {
   cursor: not-allowed;
 }

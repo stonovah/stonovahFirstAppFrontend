@@ -148,8 +148,7 @@ export function Dialog({ title, onClose, children }) {
     return () => window.removeEventListener('keydown', h);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4"
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4">
       <div role="dialog" aria-modal="true" aria-label={title}
         className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-white/10 bg-[#161616] p-5">
         <div className="mb-4 flex items-center justify-between gap-3">

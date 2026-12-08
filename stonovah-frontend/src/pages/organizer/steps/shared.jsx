@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FiUploadCloud, FiFileText, FiTrash2, FiArrowRight } from 'react-icons/fi';
+import { Select } from '../../admin/ui2';
 
 export const fadeUp = {
   hidden: { opacity: 0, y: 18 },
@@ -72,7 +73,7 @@ export const Badge = ({ children, tone = 'red' }) => (
 
 /* ---------- Input / select with label, icon, hint and error ---------- */
 export function Field({
-  label, required, right, hint, icon: Icon, error, as = 'input', children, className = '', ...props
+  label, required, right, hint, icon: Icon, error, as = 'input', className = '', options, multiple, placeholder, ...props
 }) {
   const base = `w-full bg-neutral-900 border rounded-xl py-2.5 text-white text-xs focus:outline-none focus:border-[#FFBF00] placeholder:text-neutral-600 transition ${
     Icon ? 'pl-9 pr-3' : 'px-3'
@@ -88,9 +89,19 @@ export function Field({
         {right}
       </div>
       <div className="relative">
-        {Icon && <Icon className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500" />}
+        {Icon && <Icon className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-neutral-500" />}
         {as === 'select' ? (
-          <select className={base} {...props}>{children}</select>
+          <Select
+            value={props.value ?? ''}
+            onChange={props.onChange}
+            options={options || []}
+            multiple={multiple}
+            placeholder={placeholder}
+            disabled={props.disabled}
+            id={props.id}
+            ariaLabel={label}
+            className={`w-full ${Icon ? '[&>button]:pl-9' : ''} ${error ? '[&>button]:border-red-500' : ''}`}
+          />
         ) : (
           <input className={base} {...props} />
         )}

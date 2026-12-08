@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiDownload, FiSearch, FiCopy, FiAlertTriangle } from 'react-icons/fi';
 import { Card, Pill, Btn, PageHeader, Modal, CountUp } from '../ui';
-import { Pagination } from '../ui2';
+import { Pagination, Select } from '../ui2';
 import { adminApi } from '../../../api/admin';
 import { apiErrorMessage } from '../../../api/apiClient';
 import { useLoad, ErrorLine, ConfirmModal, KV } from '../adminBits';
@@ -132,7 +132,7 @@ export default function Orders() {
         <Card index={1} className="overflow-hidden">
           <div className="p-4 flex flex-col md:flex-row gap-3">
             <div className="relative flex-1"><FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500" /><input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="Search order ID, buyer, email or Paystack reference…" className={`${sel} w-full pl-9`} /></div>
-            <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className={sel}><option value="">Status: All</option>{Object.entries(ORDER_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label} ({oc[k] || 0})</option>)}</select>
+            <Select value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={[{ value: '', label: 'Status: All' }, ...Object.entries(ORDER_STATUS).map(([k, v]) => ({ value: k, label: `${v.label} (${oc[k] || 0})` }))]} className="w-full md:w-64" />
           </div>
           <div className="overflow-x-auto"><table className="w-full text-xs min-w-[860px]">
             <thead><tr className="text-[9px] text-neutral-500 text-left bg-neutral-950"><th className="p-4">ORDER & DATE</th><th>BUYER</th><th>EVENT & TICKETS</th><th>AMOUNT</th><th>STATUS</th></tr></thead>

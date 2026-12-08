@@ -13,6 +13,7 @@ import {
   Panel, Button, Badge, Pager, Empty, FilterPills, Dialog, Info, AField, SplitView, TalentPicker, inputCls, mono,
   useDebounced, useAction, fmtDate, statusTone, pretty,
 } from './talentKit';
+import { confirmDialog } from '../../../components/ConfirmDialog';
 
 const BOOKING_STATUSES = ['PENDING', 'CONFIRMED', 'COMPLETED', 'CANCELLED'];
 
@@ -184,7 +185,7 @@ function InvoiceDetail({ id, onChanged }) {
           <Button variant="ghost" busy={isBusy('remind')} disabled={paid || v.status === 'DRAFT'} onClick={() => run('remind', () => A.invoices.remind(id), 'Reminder sent', refresh)}>Send reminder</Button>
           <Button variant="ghost" busy={isBusy('pay-link')} disabled={paid} onClick={() => run('pay-link', () => A.invoices.pay(id), null, (r) => setPayLink(r.authorizationUrl))}>Get payment link</Button>
           <Button variant="danger" busy={isBusy('mark-paid')} disabled={paid}
-            onClick={() => window.confirm(`Mark ${v.number} as paid manually?`) && run(() => A.invoices.markPaid(id), 'Marked as paid', refresh)}>Mark paid</Button>
+            onClick={async () => { if (!(await confirmDialog({ title: `Mark ${v.number} as paid manually?`, message: 'Contact support if the reconciliation is wrong.', confirmLabel: 'Mark paid' }))) return; run(() => A.invoices.markPaid(id), 'Marked as paid', refresh); }}>Mark paid</Button>
           {repairable && (
             <Button variant="ghost" busy={isBusy('repair-settlement')} onClick={() => setRepairOpen(true)}>Repair settlement</Button>
           )}

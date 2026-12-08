@@ -12,6 +12,7 @@ import {
   Panel, Button, Badge, Pager, Empty, FilterPills, Dialog, Info, AField, SplitView, inputCls, mono,
   useDebounced, useAction, fmtDate, statusTone, pretty,
 } from './talentKit';
+import { confirmDialog } from '../../../components/ConfirmDialog';
 
 const FALLBACK_STATUSES = ['REQUESTED', 'AVAILABILITY_CONFIRMED', 'SCHEDULED'];
 const BASE = '/api/admin/talent-management/hire-requests';
@@ -107,7 +108,7 @@ function Detail({ id, statuses, onChanged }) {
           <Button variant="ghost" busy={isBusy('invoice')} onClick={() => run('invoice', () => A.hire.invoiceFrom(id), 'Invoice created', refresh)}>Create invoice</Button>
           <Button variant="ghost" busy={isBusy('pdf')} onClick={() => run('pdf', () => downloadFile(`${BASE}/${id}/pdf`, `hire-${h.ref}.pdf`))}>Download PDF</Button>
           <Button variant="danger" busy={isBusy('revoke')}
-            onClick={() => window.confirm('Revoke the client’s private link?') && run('revoke', () => A.hire.revokeToken(id), 'Link revoked', refresh)}>Revoke client link</Button>
+            onClick={async () => { if (!(await confirmDialog({ title: 'Revoke the client’s private link?', message: 'They will no longer be able to view the hire request.', confirmLabel: 'Revoke' }))) return; run('revoke', () => A.hire.revokeToken(id), 'Link revoked', refresh); }}>Revoke client link</Button>
         </div>
       </Panel>
 

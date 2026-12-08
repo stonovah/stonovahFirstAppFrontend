@@ -87,7 +87,7 @@ export function DropZone({ files = [], onFiles, multiple = false, accept, maxMB 
   );
 }
 
-export function Select({ value, onChange, options, placeholder = 'Select…', disabled, className = '', id, ariaLabel }) {
+export function Select({ value, onChange, options, placeholder = 'Select…', disabled, className = '', id, ariaLabel, multiple = false }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -103,7 +103,20 @@ export function Select({ value, onChange, options, placeholder = 'Select…', di
     };
   }, [open]);
 
-  const current = options.find((o) => o.value === value);
+  const selected = multiple ? (Array.isArray(value) ? value : []) : [];
+  const current = multiple ? null : options.find((o) => o.value === value);
+  const selectedLabels = multiple
+    ? options.filter((o) => selected.includes(o.value)).map((o) => o.label).join(', ')
+    : '';
+  const label = multiple ? selectedLabels : current?.label;
+  const selectOption = (nextValue) => {
+    if (!multiple) {
+      onChange(nextValue);
+      setOpen(false);
+      return;
+    }
+    onChange(selected.includes(nextValue) ? selected.filter((v) => v !== nextValue) : [...selected, nextValue]);
+  };
 
   return (
     <div ref={ref} className={`relative ${className}`}>
@@ -117,22 +130,23 @@ export function Select({ value, onChange, options, placeholder = 'Select…', di
         onClick={() => setOpen((o) => !o)}
         className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#0f0f0f] px-3 py-2.5 text-left text-xs text-white transition-colors hover:border-white/25 focus:border-red-500/60 focus:outline-none focus:ring-1 focus:ring-red-500/40 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        <span className={`truncate ${current ? '' : 'text-white/35'}`}>{current ? current.label : placeholder}</span>
+        <span className={`truncate ${label ? '' : 'text-white/35'}`}>{label || placeholder}</span>
         <FiChevronDown className={`shrink-0 text-white/40 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (
         <ul
           role="listbox"
+          aria-multiselectable={multiple || undefined}
           className="absolute z-30 mt-1.5 max-h-64 w-full min-w-40 overflow-y-auto rounded-lg border border-white/10 bg-[#161616] p-1 shadow-2xl shadow-black/60"
         >
           {options.map((o) => {
-            const on = o.value === value;
+            const on = multiple ? selected.includes(o.value) : o.value === value;
             return (
               <li key={String(o.value)} role="option" aria-selected={on}>
                 <button
                   type="button"
-                  onClick={() => { onChange(o.value); setOpen(false); }}
+                  onClick={() => selectOption(o.value)}
                   className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-xs transition-colors ${
                     on ? 'bg-[#e10613]/15 font-bold text-white' : 'text-white/70 hover:bg-white/6 hover:text-white'
                   }`}

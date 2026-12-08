@@ -85,7 +85,6 @@ export function Modal({ open, onClose, width = 'max-w-3xl', children }) {
         <motion.div
           className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-sm"
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          onMouseDown={(e) => e.target === e.currentTarget && onClose()}
         >
           <motion.div
             role="dialog" aria-modal="true"

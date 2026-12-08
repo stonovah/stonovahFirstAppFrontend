@@ -6,6 +6,7 @@ import { FiArrowRight, FiCheck } from 'react-icons/fi';
 import Navbar from '../components/Navbar/Navbar';
 import Footer from '../components/Footer/Footer';
 import { AttachmentPicker, RequestSuccess, useRequestSubmit, emailOk, today } from '../components/forms/RequestForm';
+import { Select } from './admin/ui2';
 
 const SERVICES = [
   ['coordination', 'Event Coordination', 'Stage logistics, show directors, stage management and crew.'],
@@ -66,6 +67,7 @@ export default function NRequestService() {
   const [touched, setTouched] = useState(false);
   const { submit, busy, error, done, reset, trapProps } = useRequestSubmit();
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
+  const setValue = (k) => (value) => setF((x) => ({ ...x, [k]: value }));
   const toggle = (id) => setF((x) => ({ ...x, services: x.services.includes(id) ? x.services.filter((s) => s !== id) : [...x.services, id] }));
 
   const errs = {
@@ -163,10 +165,8 @@ export default function NRequestService() {
               </Field>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <Field label="Event type *" error={show('category')}>
-                  <select value={f.category} onChange={set('category')} className={inputCls}>
-                    <option value="">Select…</option>
-                    {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
-                  </select>
+                  <Select value={f.category} onChange={setValue('category')}
+                    options={[{ value: '', label: 'Select…' }, ...CATEGORIES.map((c) => ({ value: c, label: c }))]} />
                 </Field>
                 <Field label="Target date *" error={show('date')}>
                   <input type="date" min={today()} value={f.date} onChange={set('date')} className={inputCls} />
@@ -180,10 +180,8 @@ export default function NRequestService() {
                 </Field>
               </div>
               <Field label="Budget (optional)">
-                <select value={f.budget} onChange={set('budget')} className={inputCls}>
-                  <option value="">Select…</option>
-                  {BUDGETS.map((b) => <option key={b}>{b}</option>)}
-                </select>
+                <Select value={f.budget} onChange={setValue('budget')}
+                  options={[{ value: '', label: 'Select…' }, ...BUDGETS.map((b) => ({ value: b, label: b }))]} />
               </Field>
               <Field label="Project brief">
                 <textarea rows={4} maxLength={4000} value={f.brief} onChange={set('brief')} placeholder="Stage size, streaming needs, press restrictions, anything we should know…" className={inputCls} />

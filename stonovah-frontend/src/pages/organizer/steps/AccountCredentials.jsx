@@ -6,6 +6,7 @@ import {
   FiCheck, FiInfo, FiArrowLeft, FiBarChart2, FiCheckSquare, FiSquare, FiClipboard,
 } from 'react-icons/fi';
 import { Card, Badge, Field, ActionBar, fadeUp } from './shared';
+import { Select } from '../../admin/ui2';
 
 const tiers = [
   { id: 'A', label: 'TIER A', range: 'Up to 5,000', desc: 'Intimate auditoriums, clubs & boutique showcases' },
@@ -126,15 +127,12 @@ export default function AccountCredentials({ form, update, onNext, onSave, saved
               <div>
                 <label className="block text-[10px] text-neutral-400 mb-1">Direct Contact Phone *</label>
                 <div className="flex gap-2">
-                  <select
+                  <Select
                     value={form.dialCode}
-                    onChange={(e) => update('dialCode', e.target.value)}
-                    className="bg-neutral-900 border border-neutral-800 rounded-xl px-2 py-2.5 text-xs text-white focus:outline-none focus:border-[#FFBF00]"
-                  >
-                    {dialCodes.map((d) => (
-                      <option key={d.code} value={d.code}>{d.flag} {d.code}</option>
-                    ))}
-                  </select>
+                    onChange={(v) => update('dialCode', v)}
+                    options={dialCodes.map((d) => ({ value: d.code, label: `${d.flag} ${d.code}` }))}
+                    className="w-[132px] shrink-0"
+                  />
                   <input
                     type="tel"
                     inputMode="numeric"

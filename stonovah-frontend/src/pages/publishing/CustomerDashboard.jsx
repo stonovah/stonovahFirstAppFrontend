@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  FiActivity, FiBookmark, FiBookOpen, FiCalendar, FiCreditCard, FiFileText, FiMenu, FiRefreshCw,
+  FiActivity, FiAward, FiBookmark, FiBookOpen, FiCalendar, FiCreditCard, FiFileText, FiMenu, FiPlayCircle, FiRefreshCw, FiVideo,
 } from 'react-icons/fi';
 import { MobileDrawer } from '../../components/Sidebar/Sidebar';
 import { talentApi } from '../../api/talent';
@@ -10,11 +10,17 @@ import { usePubLoad, fmtDate } from '../admin/publishing/pubLive';
 import { Btn, Card, ErrorLine, Eyebrow, Heading, LinkBtn, Loading, Pill, mono } from '../admin/publishing/pubUi';
 import { EmptyState } from './pubBits';
 import CustomerLibrary from './CustomerLibrary';
+import LearnerDashboard from '../academy/LearnerDashboard';
+import LearnerLiveClasses from '../academy/LearnerLiveClasses';
+import LearnerCertificates from '../academy/LearnerCertificates';
 
 const PAGE_SIZE = 12;
 
 const TABS = [
   { key: 'library', label: 'My Library', icon: FiBookOpen, countKey: 'library' },
+  { key: 'learning', label: 'My Learning', icon: FiPlayCircle },
+  { key: 'live', label: 'Live Classes', icon: FiVideo },
+  { key: 'certificates', label: 'My Certificates', icon: FiAward },
   { key: 'shortlists', label: 'My Shortlisted Talents', icon: FiBookmark, countKey: 'shortlists' },
   { key: 'hire-requests', label: 'My Hire Requests', icon: FiFileText, countKey: 'hireRequests' },
   { key: 'bookings', label: 'My Bookings', icon: FiCalendar, countKey: 'bookings' },
@@ -532,6 +538,9 @@ export default function CustomerDashboard() {
 
             <div>
               {active === 'library' && <CustomerLibrary embedded />}
+              {active === 'learning' && <LearnerDashboard embedded />}
+              {active === 'live' && <LearnerLiveClasses embedded />}
+              {active === 'certificates' && <LearnerCertificates embedded />}
               {active === 'shortlists' && <ShortlistsTab />}
               {active === 'hire-requests' && <HireRequestsTab />}
               {active === 'bookings' && <BookingsTab />}

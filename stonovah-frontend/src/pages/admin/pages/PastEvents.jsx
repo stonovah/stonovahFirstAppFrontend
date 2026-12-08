@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { FiSearch, FiPlus, FiSave, FiCheckCircle, FiArrowLeft, FiUpload, FiTrash2, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import { Card, Pill, Btn, PageHeader, CountUp } from '../ui';
-import { FormField, inputCls } from '../ui2';
+import { FormField, inputCls, Select } from '../ui2';
 import { adminApi } from '../../../api/admin';
 import { apiErrorMessage } from '../../../api/apiClient';
 import { useLoad, ErrorLine, ConfirmModal } from '../adminBits';
@@ -105,7 +105,7 @@ function Editor({ entry, onClose, onChanged }) {
           <FormField label="Service scope"><input list="svc" value={f.serviceScope} maxLength={100} onChange={set('serviceScope')} className={inputCls} /><datalist id="svc">{SERVICES.map((s) => <option key={s} value={s} />)}</datalist></FormField>
           <FormField label="Location"><input value={f.location} maxLength={160} onChange={set('location')} className={inputCls} /></FormField>
           <FormField label="Attendance" hint="For example 4,200"><input value={f.attendance} maxLength={60} onChange={set('attendance')} className={inputCls} /></FormField>
-          <FormField label="Year"><select value={f.year} onChange={set('year')} className={inputCls}>{Array.from({ length: 12 }, (_, i) => YEAR + 1 - i).map((y) => <option key={y}>{y}</option>)}</select></FormField>
+          <FormField label="Year"><Select value={String(f.year)} onChange={(v) => setF((x) => ({ ...x, year: v }))} options={Array.from({ length: 12 }, (_, i) => YEAR + 1 - i).map((y) => ({ value: String(y), label: String(y) }))} className="w-full" /></FormField>
           <FormField label="Date concluded" error={show('date')}><input type="date" value={f.dateConcluded} onChange={set('dateConcluded')} className={inputCls} /></FormField>
         </div>
         <FormField label="Client testimonial" hint="Only publish quotes the client has approved."><textarea rows={3} maxLength={1000} value={f.testimonial} onChange={set('testimonial')} className={inputCls} /></FormField>

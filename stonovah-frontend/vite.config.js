@@ -7,6 +7,10 @@ const apiProxy = {
     target: 'http://localhost:4000',
     changeOrigin: true,
   },
+  '/ws': {
+    target: 'ws://localhost:4000',
+    ws: true,
+  },
 }
 
 // https://vite.dev/config/

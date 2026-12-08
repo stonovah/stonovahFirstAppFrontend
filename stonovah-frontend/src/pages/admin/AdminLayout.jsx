@@ -57,17 +57,58 @@ const groups = [
   ['Bookings & Invoices', '/admin/talent/bookings-invoices'],
   ['Rates & Visibility', '/admin/talent/rates'],
   ['Settings', '/admin/talent/settings'],
-]},
-  { key: 'courses', label: 'Courses', badge: 'Soon', items: [['Courses', '/admin/soon/courses'], ['Curriculum Master', '/admin/soon/curriculum'], ['1-on-1 Mentorship', '/admin/soon/mentorship']] },
+  ]},
+  { key: 'music', label: 'Music', badge: '10 SUB', items: [
+  ['Overview', '/admin/music/overview'],
+  ['Requests', '/admin/music/requests'],
+  ['Services', '/admin/music/services'],
+  ['Stages', '/admin/music/stages'],
+  ['Catalogue Work', '/admin/music/work'],
+  ['Genres', '/admin/music/genres'],
+  ['FAQs', '/admin/music/faqs'],
+  ['Landing Content', '/admin/music/landing'],
+  ['Media Library', '/admin/music/media'],
+  ['Settings', '/admin/music/settings'],
+  ]},
+  { key: 'distribution', label: 'Distribution', badge: '13 SUB', items: [
+  ['Overview', '/admin/distribution/overview'],
+  ['Submissions', '/admin/distribution/submissions'],
+  ['Meetings', '/admin/distribution/meetings'],
+  ['Availability', '/admin/distribution/availability'],
+  ['Page Content', '/admin/distribution/page'],
+  ['Work Types', '/admin/distribution/work-types'],
+  ['Channels', '/admin/distribution/channels'],
+  ['Form Config', '/admin/distribution/form-config'],
+  ['Requirements', '/admin/distribution/requirements'],
+  ['FAQs', '/admin/distribution/faqs'],
+  ['Partners', '/admin/distribution/partners'],
+  ['Media', '/admin/distribution/media'],
+  ['Settings', '/admin/distribution/settings'],
+  ]},
+
+  { key: 'academy', label: 'Academy', badge: '7 SUB', items: [
+  ['Overview', '/admin/academy/overview'],
+  ['Courses', '/admin/academy/courses'],
+  ['Live Classes', '/admin/academy/live-classes'],
+  ['Orders', '/admin/academy/orders'],
+  ['Enrollments', '/admin/academy/enrollments'],
+  ['Settings', '/admin/academy/settings'],
+  ]},
+  { key: 'meetings', label: 'Meetings', badge: '3 SUB', items: [
+  ['Overview', '/admin/meetings/overview'],
+  ['All Meetings', '/admin/meetings'],
+  ['New Meeting', '/admin/meetings/new'],
+  ]},
 ];
 
 export default function AdminLayout() {
   const { pathname } = useLocation();
-  const [open, setOpen] = useState(() => {
-  const inProduction = pathname.startsWith('/admin/production');
-  const inPublishing = pathname.startsWith('/admin/publishing');
-    return { production: inProduction, publishing: inPublishing, events: !inProduction && !inPublishing };
-  });
+  const [open, setOpen] = useState(() => Object.fromEntries(
+    groups.map((group) => [
+      group.key,
+      group.items.some(([, to]) => pathname === to || pathname.startsWith(`${to}/`)),
+    ]),
+  ));
   const [badges, setBadges] = useState({});
 
   useEffect(() => {
@@ -94,6 +135,11 @@ export default function AdminLayout() {
 
   const isActive = (to, also) => {
     if (to === '/admin/events') return pathname === to || /^\/admin\/events\/(?!overview|pending)/.test(pathname);
+    // "All Meetings" owns the bare list and detail pages only; /overview and /new
+    // are their own entries, so prefix matching must not light up both.
+    if (to === '/admin/meetings') {
+      return pathname === to || /^\/admin\/meetings\/(?!overview|new)/.test(pathname);
+    }
     return pathname === to || pathname.startsWith(`${to}/`) || (!!also && pathname.startsWith(also));
   };
 

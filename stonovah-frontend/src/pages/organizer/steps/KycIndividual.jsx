@@ -51,11 +51,8 @@ export function IndividualForm({ ind, set }) {
           <Field label="Date of Birth" required icon={FiCalendar} type="date"
             value={ind.dob} onChange={(e) => set('dob', e.target.value)} />
           <Field as="select" label="Nationality / Sovereign Jurisdiction" required icon={FiFlag}
-            value={ind.nationality} onChange={(e) => set('nationality', e.target.value)}>
-            <option>Nigeria (NG - Federal Republic)</option>
-            <option>Ghana (GH)</option>
-            <option>United Kingdom (UK)</option>
-          </Field>
+            value={ind.nationality} onChange={(v) => set('nationality', v)}
+            options={['Nigeria (NG - Federal Republic)', 'Ghana (GH)', 'United Kingdom (UK)'].map((o) => ({ value: o, label: o }))} />
         </div>
 
         <Field label="Residential Street Address" required icon={FiMapPin}
@@ -65,11 +62,9 @@ export function IndividualForm({ ind, set }) {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Field label="City" placeholder="Lekki / Victoria Island"
             value={ind.city} onChange={(e) => set('city', e.target.value)} />
-          <Field as="select" label="State / Territory"
-            value={ind.state} onChange={(e) => set('state', e.target.value)}>
-            <option value="">Select state</option>
-            {NIGERIAN_STATES.map((s) => <option key={s}>{s} State</option>)}
-          </Field>
+          <Field as="select" label="State / Territory" placeholder="Select state"
+            value={ind.state} onChange={(v) => set('state', v)}
+            options={NIGERIAN_STATES.map((s) => ({ value: `${s} State`, label: `${s} State` }))} />
           <Field label="Postal / Zip Code" placeholder="105102"
             value={ind.postal} onChange={(e) => set('postal', e.target.value)} />
         </div>

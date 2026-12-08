@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { FiPlus, FiEdit2, FiTrash2, FiUpload, FiZap, FiArrowLeft, FiAlertTriangle } from 'react-icons/fi';
 import { Card, Pill, Btn, PageHeader, CountUp } from '../ui';
-import { Toggle, FormField, inputCls } from '../ui2';
+import { Toggle, FormField, inputCls, Select } from '../ui2';
 import { PassPreview } from '../../steps/TicketTemplate';
 import { adminApi } from '../../../api/admin';
 import { uploadsApi } from '../../../api/events';
@@ -168,7 +168,7 @@ function Editor({ initial, eventCount, onClose, onSaved }) {
         <div className="xl:col-span-4 space-y-4">
           <Card className="p-5 space-y-4">
             <FormField label="Template name" required><input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} className={inputCls} /></FormField>
-            <FormField label="Category"><select value={category} onChange={(e) => setCategory(e.target.value)} className={inputCls}>{[...new Set([...CATS, category])].map((c) => <option key={c}>{c}</option>)}</select></FormField>
+            <FormField label="Category"><Select value={category} onChange={setCategory} options={[...new Set([...CATS, category])].map((c) => ({ value: c, label: c }))} className="w-full" /></FormField>
             {url && (
               <div className="flex flex-wrap gap-2">
                 <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ''; }} />

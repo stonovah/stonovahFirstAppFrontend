@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiSliders, FiDownload, FiSearch, FiLock, FiAlertTriangle, FiCheckCircle } from 'react-icons/fi';
 import { Card, Pill, Btn, PageHeader, Modal, CountUp } from '../ui';
-import { Pagination, FormField, inputCls } from '../ui2';
+import { Pagination, FormField, inputCls, Select } from '../ui2';
 import { downloadCsv } from '../adminData';
 import { adminApi } from '../../../api/admin';
 import { apiErrorMessage } from '../../../api/apiClient';
@@ -156,8 +156,8 @@ export default function Payouts() {
           <h2 className="text-xl font-black font-sans">Payout Ledger</h2>
           <div className="flex flex-wrap gap-2">
             <div className="relative"><FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500" /><input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="Search organizer, event or reference…" className={`${sel} pl-9 w-64`} /></div>
-            <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className={sel}><option value="">Status: All</option>{Object.entries(PAYOUT_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label} ({counts[k] || 0})</option>)}</select>
-            <select value={type} onChange={(e) => { setType(e.target.value); setPage(1); }} className={sel}><option value="">Type: All</option><option value="ADVANCE">Advance</option><option value="SETTLEMENT">Final settlement</option></select>
+            <Select value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={[{ value: '', label: 'Status: All' }, ...Object.entries(PAYOUT_STATUS).map(([k, v]) => ({ value: k, label: `${v.label} (${counts[k] || 0})` }))]} className="w-full sm:w-44" />
+            <Select value={type} onChange={(v) => { setType(v); setPage(1); }} options={[{ value: '', label: 'Type: All' }, { value: 'ADVANCE', label: 'Advance' }, { value: 'SETTLEMENT', label: 'Final settlement' }]} className="w-full sm:w-44" />
           </div>
         </div>
         <div className="overflow-x-auto"><table className="w-full text-xs min-w-[1000px]">

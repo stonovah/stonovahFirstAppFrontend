@@ -11,7 +11,7 @@ import { usePublicEvents, usePastEvents, fmtShort, naira } from './public/public
 
 const arms = [
   { code: '01 / PROD', title: 'Production', icon: FiVideo, tag: 'Studio spec / record', desc: 'High-end audio/visual execution, commercial direction, multi-cam broadcast rigging, and mastering crafted for global theatrical and streaming release.', link: '/production' },
-  { code: '02 / MUS', title: 'Music', icon: FiMusic, tag: 'Catalog vault', desc: 'A&R house, record label operations, acoustic engineering, sync scoring, and turning original audio into global IP.', link: '#' },
+  { code: '02 / MUS', title: 'Music', icon: FiMusic, tag: 'Catalog vault', desc: 'A&R house, record label operations, acoustic engineering, sync scoring, and turning original audio into global IP.', link: '/music' },
   { code: '03 / TALENT', title: 'Talent Management', icon: FiUsers, tag: 'Roster directory', desc: 'Executive representation, tour hospitality, press marketing, multi-territory process management, and strategic brand partnership development.', link: '/talent' },
   { code: '04 / DIST', title: 'Distribution', icon: FiGlobe, tag: 'Global pipeline', desc: 'Global direct distribution across theatrical networks, DSP platforms, streaming channels, and physical media fulfillment infrastructure.', link: '#' },
   { code: '05 / PUB', title: 'Publishing', icon: FiBookOpen, tag: 'DSP track & license', desc: 'Ecosystem protection, worldwide royalty collection, synchronization rights, metadata management, and rights holder administration.', link: '#' },
@@ -339,7 +339,7 @@ export default function GeneralLandingPage() {
             <h4 className={`${mono} mb-3 text-white/40`}>Operational arms</h4>
             <ul className="space-y-2 text-[11px] text-white/55">
               <li><Link to="/production" className="hover:text-white">01 // Production</Link></li>
-              <li><a href="#" className="hover:text-white">02 // Music</a></li>
+              <li><Link to="/music" className="hover:text-white">02 // Music</Link></li>
               <li><Link to="/talent" className="hover:text-white">03 // Talent Management</Link></li>
               <li><a href="#" className="hover:text-white">04 // Distribution</a></li>
               <li><a href="#" className="hover:text-white">05 // Publishing</a></li>

@@ -7,6 +7,7 @@ import { apiErrorMessage } from '../../lib/api';
 import { useProduction } from './ProductionContext';
 import { tokenStore, useProdData, usePageTitle } from './ProdLive';
 import { Breadcrumb, Btn, Card, ErrorBox, Loading } from './ProdUi';
+import { Select } from '../admin/ui2';
 
 const mono = 'font-mono text-[10px] font-bold uppercase tracking-[0.18em]';
 const input = 'mt-2 w-full rounded-md border border-white/10 bg-black/40 px-4 py-3 text-sm text-white placeholder-white/25 outline-none focus:border-red-500';
@@ -292,10 +293,8 @@ export default function ProductionRequest() {
                 <input className={input} value={f.projectTitle} onChange={(e) => set('projectTitle', e.target.value)} maxLength={160} />
               </div>
               <Field label="Project format *">
-                <select className={input} value={f.format} onChange={(e) => set('format', e.target.value || null)}>
-                  <option value="">Select…</option>
-                  {options?.projectCategories.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
-                </select>
+                <Select className="mt-2" value={f.format} onChange={(value) => set('format', value || null)}
+                  options={[{ value: '', label: 'Select…' }, ...(options?.projectCategories || []).map((c) => ({ value: c.key, label: c.label }))]} />
               </Field>
             </div>
             <Field label="Logline / executive synopsis" className="mt-4">

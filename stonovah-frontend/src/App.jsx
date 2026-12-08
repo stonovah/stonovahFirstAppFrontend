@@ -49,6 +49,7 @@ import Settings from './pages/admin/pages/Settings';
 import Portfolio from './pages/Portfolio';
 import PortfolioDetail from './pages/PortfolioDetail';
 import ScrollToTop from './components/ScrollToTop';
+import { ConfirmDialogHost } from './components/ConfirmDialog';
 import ProductionLayout from './pages/production/ProductionLayout';
 import ProductionHome from './pages/production/ProductionHome';
 import ProductionServices from './pages/production/ProductionServices';
@@ -153,6 +154,61 @@ import TalentBriefs from './pages/admin/talent/TalentBriefs';
 import TalentCategories from './pages/admin/talent/TalentCategories';
 import TalentSettings from './pages/admin/talent/TalentSettings';
 
+import MusicLayout from './pages/music/MusicLayout';
+import MusicHome from './pages/music/MusicHome';
+import MusicServices from './pages/music/MusicServices';
+import MusicServiceDetail from './pages/music/MusicServiceDetail';
+import MusicWork from './pages/music/MusicWork';
+import MusicWorkDetail from './pages/music/MusicWorkDetail';
+import MusicRequest from './pages/music/MusicRequest';
+import MusicConfirmation from './pages/music/MusicConfirmation';
+import MusicFaq from './pages/music/MusicFaq';
+import MusicOverview from './pages/admin/music/MusicOverview';
+import MusicRequests from './pages/admin/music/MusicRequests';
+import MusicServicesAdmin from './pages/admin/music/MusicServices';
+import MusicStages from './pages/admin/music/MusicStages';
+import MusicWorkAdmin from './pages/admin/music/MusicWork';
+import MusicGenres from './pages/admin/music/MusicGenres';
+import MusicFaqs from './pages/admin/music/MusicFaqs';
+import MusicLanding from './pages/admin/music/MusicLanding';
+import MusicSettings from './pages/admin/music/MusicSettings';
+import MusicMedia from './pages/admin/music/MusicMedia';
+
+import DistributionLayout from './pages/distribution/DistributionLayout';
+import DistributionHome from './pages/distribution/DistributionHome';
+import DistributionSubmit from './pages/distribution/DistributionSubmit';
+import DistributionConfirmation from './pages/distribution/DistributionConfirmation';
+import DistributionOverview from './pages/admin/distribution/DistributionOverview';
+import DistributionSubmissions from './pages/admin/distribution/DistributionSubmissions';
+import DistributionMeetings from './pages/admin/distribution/DistributionMeetings';
+import DistributionAvailability from './pages/admin/distribution/DistributionAvailability';
+import DistributionPage from './pages/admin/distribution/DistributionPage';
+import DistributionWorkTypes from './pages/admin/distribution/DistributionWorkTypes';
+import DistributionChannels from './pages/admin/distribution/DistributionChannels';
+import DistributionFormConfig from './pages/admin/distribution/DistributionFormConfig';
+import DistributionRequirements from './pages/admin/distribution/DistributionRequirements';
+import DistributionFaqs from './pages/admin/distribution/DistributionFaqs';
+import DistributionPartners from './pages/admin/distribution/DistributionPartners';
+import DistributionSettings from './pages/admin/distribution/DistributionSettings';
+import DistributionMedia from './pages/admin/distribution/DistributionMedia';
+import AcademyLayout from './pages/academy/AcademyLayout';
+import AcademyHome from './pages/academy/AcademyHome';
+import AcademyCourseDetail from './pages/academy/AcademyCourseDetail';
+import AcademyPaymentReturn from './pages/academy/AcademyPaymentReturn';
+import LearningPlayer from './pages/academy/LearningPlayer';
+import MeetingRoom from './pages/meetings/MeetingRoom';
+import MeetingPreJoin from './pages/meetings/MeetingPreJoin';
+import MeetingsOverview from './pages/admin/meetings/MeetingsOverview';
+import MeetingsList from './pages/admin/meetings/MeetingsList';
+import MeetingDetail from './pages/admin/meetings/MeetingDetail';
+import AcademyOverview from './pages/admin/academy/AcademyOverview';
+import AcademyCourses from './pages/admin/academy/AcademyCourses';
+import AcademyCourseEditor from './pages/admin/academy/AcademyCourseEditor';
+import AcademyLiveClasses from './pages/admin/academy/AcademyLiveClasses';
+import AcademyOrders from './pages/admin/academy/AcademyOrders';
+import AcademyEnrollments from './pages/admin/academy/AcademyEnrollments';
+import AcademySettings from './pages/admin/academy/AcademySettings';
+
 export default function App() {
   return (
     <Router>
@@ -184,6 +240,8 @@ export default function App() {
         }}
       />
 
+      <ConfirmDialogHost />
+
       <Routes>
 
         {/* =========================
@@ -207,6 +265,38 @@ export default function App() {
           <Route path="projects/:slug" element={<ProductionProjectDetail />} />
           <Route path="past/:slug" element={<ProductionProjectDetail />} />
         </Route>
+
+        <Route path="/music" element={<MusicLayout />}>
+          <Route index element={<MusicHome />} />
+          <Route path="services" element={<MusicServices />} />
+          <Route path="services/:slug" element={<MusicServiceDetail />} />
+          <Route path="work" element={<MusicWork />} />
+          <Route path="work/:id" element={<MusicWorkDetail />} />
+          <Route path="request" element={<MusicRequest />} />
+          <Route path="confirmation/:token" element={<MusicConfirmation />} />
+          <Route path="faq" element={<MusicFaq />} />
+        </Route>
+
+        <Route path="/distribution" element={<DistributionLayout />}>
+          <Route index element={<DistributionHome />} />
+          <Route path="submit" element={<DistributionSubmit />} />
+          <Route path="confirmation/:reference" element={<DistributionConfirmation />} />
+        </Route>
+
+        <Route path="/academy" element={<AcademyLayout />}>
+          <Route index element={<AcademyHome />} />
+          <Route path="courses/:slug" element={<AcademyCourseDetail />} />
+          <Route path="payment/return" element={<AcademyPaymentReturn />} />
+          <Route path="dashboard" element={<Navigate to="/publishing/dashboard?tab=learning" replace />} />
+          <Route path="learn/:courseId" element={<RequireRole role="CUSTOMER"><LearningPlayer /></RequireRole>} />
+          <Route path="certificates" element={<Navigate to="/publishing/dashboard?tab=certificates" replace />} />
+          <Route path="live" element={<Navigate to="/publishing/dashboard?tab=live" replace />} />
+        </Route>
+
+        {/* Room access is granted by a short-lived join token, so the page itself
+            is reachable by guests. The server enforces authorization. */}
+        <Route path="/meetings/:roomId" element={<MeetingRoom />} />
+        <Route path="/meet/:code" element={<MeetingPreJoin />} />
 
         <Route element={<ClientLayout />}>
           <Route path="/production/proposal/:token" element={<ClientProposal />} />
@@ -379,6 +469,47 @@ export default function App() {
             <Route path="talent/roster" element={<AdminTalentRoster />} />
             <Route path="talent/categories" element={<TalentCategories />} />
             <Route path="talent/settings" element={<TalentSettings />} />
+
+            <Route path="music" element={<Navigate to="/admin/music/overview" replace />} />
+            <Route path="music/overview" element={<MusicOverview />} />
+            <Route path="music/requests" element={<MusicRequests />} />
+            <Route path="music/services" element={<MusicServicesAdmin />} />
+            <Route path="music/stages" element={<MusicStages />} />
+            <Route path="music/work" element={<MusicWorkAdmin />} />
+            <Route path="music/genres" element={<MusicGenres />} />
+            <Route path="music/faqs" element={<MusicFaqs />} />
+            <Route path="music/landing" element={<MusicLanding />} />
+            <Route path="music/settings" element={<MusicSettings />} />
+            <Route path="music/media" element={<MusicMedia />} />
+
+            <Route path="distribution" element={<Navigate to="/admin/distribution/overview" replace />} />
+            <Route path="distribution/overview" element={<DistributionOverview />} />
+            <Route path="distribution/submissions" element={<DistributionSubmissions />} />
+            <Route path="distribution/meetings" element={<DistributionMeetings />} />
+            <Route path="distribution/availability" element={<DistributionAvailability />} />
+            <Route path="distribution/page" element={<DistributionPage />} />
+            <Route path="distribution/work-types" element={<DistributionWorkTypes />} />
+            <Route path="distribution/channels" element={<DistributionChannels />} />
+            <Route path="distribution/form-config" element={<DistributionFormConfig />} />
+            <Route path="distribution/requirements" element={<DistributionRequirements />} />
+            <Route path="distribution/faqs" element={<DistributionFaqs />} />
+            <Route path="distribution/partners" element={<DistributionPartners />} />
+            <Route path="distribution/media" element={<DistributionMedia />} />
+            <Route path="distribution/settings" element={<DistributionSettings />} />
+
+            <Route path="academy" element={<Navigate to="/admin/academy/overview" replace />} />
+            <Route path="academy/overview" element={<AcademyOverview />} />
+            <Route path="academy/courses" element={<AcademyCourses />} />
+            <Route path="academy/courses/:id" element={<AcademyCourseEditor />} />
+            <Route path="academy/live-classes" element={<AcademyLiveClasses />} />
+            <Route path="academy/orders" element={<AcademyOrders />} />
+            <Route path="academy/enrollments" element={<AcademyEnrollments />} />
+            <Route path="academy/settings" element={<AcademySettings />} />
+
+            <Route path="meetings" element={<MeetingsList />} />
+            <Route path="meetings/overview" element={<MeetingsOverview />} />
+            <Route path="meetings/new" element={<MeetingsList autoCreate />} />
+            <Route path="meetings/:id" element={<MeetingDetail />} />
 
 
             <Route path="publishing" element={<Navigate to="/admin/publishing/overview" replace />} />

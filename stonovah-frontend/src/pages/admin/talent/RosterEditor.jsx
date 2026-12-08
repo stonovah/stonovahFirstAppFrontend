@@ -2,10 +2,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLoad } from '../adminBits';
-import { Toggle } from '../ui2';
+import { Toggle, Select } from '../ui2';
 import { adminTalentApi as A } from '../../../api/adminTalent';
 import { applicationSourceFromFlags, buildTalentPatch, formFromTalent } from '../../../utils/talentAdminForms';
 import { Panel, Button, Badge, AField, FilterPills, inputCls, mono, useAction, statusTone, pretty } from './talentKit';
+import { confirmDialog } from '../../../components/ConfirmDialog';
 import { MediaPanel, CreditsPanel, AvailabilityPanel } from './RosterAssets';
 
 const CURRENCIES = ['NGN', 'USD', 'GBP'];
@@ -63,7 +64,7 @@ export default function RosterEditor({ id, categories, onChanged, onDeleted }) {
           <Button variant="ghost" busy={isBusy('hide')} onClick={() => run('hide', () => A.talent.hide(id, !t.hidden), t.hidden ? 'Visible again' : 'Hidden', refresh)}>{t.hidden ? 'Unhide' : 'Hide'}</Button>
           <Button variant="ghost" busy={isBusy('archive')} disabled={t.status === 'ARCHIVED'} onClick={() => run('archive', () => A.talent.archive(id), 'Archived', refresh)}>Archive</Button>
           <Button variant="danger" busy={isBusy('delete')}
-            onClick={() => window.confirm(`Delete ${t.name} permanently? This can’t be undone.`) && run(() => A.talent.remove(id), 'Deleted', onDeleted)}>Delete</Button>
+            onClick={async () => { if (!(await confirmDialog({ title: `Delete ${t.name} permanently?`, message: 'This cannot be undone.', confirmLabel: 'Delete' }))) return; run(() => A.talent.remove(id), 'Deleted', onDeleted); }}>Delete</Button>
         </div>
         {error && <p role="alert" className="mt-3 text-sm text-red-300">{error}</p>}
         {t.status !== 'ACTIVE' && <p className="mt-3 text-xs text-white/40">Only active, non-hidden talent appears on the public site.</p>}
@@ -94,9 +95,7 @@ export default function RosterEditor({ id, categories, onChanged, onDeleted }) {
               <AField label="Stage name"><input className={inputCls} value={form.stageName} onChange={set('stageName')} /></AField>
               <AField label="Profile URL slug"><input className={inputCls} value={form.slug} onChange={set('slug')} /></AField>
               <AField label="Category">
-                <select className={inputCls} value={form.category} onChange={set('category')}>
-                  {catNames.map((n) => <option key={n} value={n}>{n}</option>)}
-                </select>
+                <Select className="w-full" value={form.category} onChange={(v) => setForm((p) => ({ ...p, category: v }))} options={catNames.map((n) => ({ value: n, label: n }))} />
               </AField>
               <AField label="Location"><input className={inputCls} value={form.location} onChange={set('location')} /></AField>
               <AField label="Nationality"><input className={inputCls} value={form.nationality} onChange={set('nationality')} /></AField>
@@ -117,7 +116,7 @@ export default function RosterEditor({ id, categories, onChanged, onDeleted }) {
                     return (
                       <AField key={x.id} label={x.label}>
                         {opts
-                          ? <select className={inputCls} value={val} onChange={(e) => setSpec(x.key, e.target.value)}><option value="">Not set</option>{opts.map((o) => <option key={o} value={o}>{o}</option>)}</select>
+                          ? <Select className="w-full" value={val} onChange={(v) => setSpec(x.key, v)} options={[{ value: '', label: 'Not set' }, ...opts.map((o) => ({ value: o, label: o }))]} />
                           : <input className={inputCls} value={val} onChange={(e) => setSpec(x.key, e.target.value)} />}
                       </AField>
                     );
@@ -129,7 +128,7 @@ export default function RosterEditor({ id, categories, onChanged, onDeleted }) {
           <Panel title="Rates and commission">
             <div className="grid gap-4 sm:grid-cols-3">
               <AField label="Day rate"><input inputMode="decimal" className={inputCls} value={form.dayRate} onChange={set('dayRate')} placeholder="850,000" /></AField>
-              <AField label="Currency"><select className={inputCls} value={form.rateCurrency} onChange={set('rateCurrency')}>{CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}</select></AField>
+              <AField label="Currency"><Select value={form.rateCurrency} onChange={(v) => setForm((p) => ({ ...p, rateCurrency: v }))} options={CURRENCIES.map((c) => ({ value: c, label: c }))} className="w-full" /></AField>
               <AField label="Minimum call days"><input inputMode="numeric" className={inputCls} value={form.minCallDays} onChange={set('minCallDays')} /></AField>
               <AField label="Commission override (%)"><input inputMode="decimal" className={inputCls} value={form.commissionRate} onChange={set('commissionRate')} placeholder="Site default" /></AField>
               <div className="sm:col-span-2"><AField label="Commission note"><input className={inputCls} value={form.commissionNote} onChange={set('commissionNote')} /></AField></div>

@@ -225,9 +225,9 @@ test('inactive customer accounts are detected without blocking unknown statuses'
   assert.equal(isInactiveAccount({ role: 'CUSTOMER' }), false);
 });
 
-test('customers route to their library while other roles keep their homes', () => {
-  assert.equal(homeFor({ role: 'CUSTOMER' }), ROUTES.customerLibrary);
-  assert.equal(homeFor({ role: 'CUSTOMER' }, '/publishing/store?q=river'), '/publishing/store?q=river');
+test('customers always land on their dashboard while other roles keep their homes', () => {
+  assert.equal(homeFor({ role: 'CUSTOMER' }), ROUTES.customerDashboard);
+  assert.equal(homeFor({ role: 'CUSTOMER' }, '/publishing/store?q=river'), ROUTES.customerDashboard);
   assert.equal(homeFor({ role: 'SELLER' }), ROUTES.sellerHome);
   assert.equal(homeFor({ role: 'ADMIN' }), ROUTES.adminHome);
 });

@@ -19,9 +19,9 @@ export default function Footer() {
           <ul className="space-y-2 text-neutral-400 text-[11px]">
             {[
               { label: '01 // Production', href: '/#arms' },
-              { label: '02 // Music', href: '/#arms' },
+              { label: '02 // Music', href: '/music' },
               { label: '03 // Talent Management', to: '/talent' },
-              { label: '04 // Distribution', href: '/#arms' },
+              { label: '04 // Distribution', to: '/distribution' },
               { label: '05 // Publishing', href: '/#arms' },
             ].map((item) => (
               <li key={item.label}>{item.to ? <Link to={item.to} className="hover:text-white">{item.label}</Link> : <a href={item.href} className="hover:text-white">{item.label}</a>}</li>

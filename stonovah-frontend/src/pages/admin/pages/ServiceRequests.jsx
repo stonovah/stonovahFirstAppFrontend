@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { FiSearch, FiUser, FiMail, FiPhone, FiHome, FiDownload, FiFileText, FiSave } from 'react-icons/fi';
 import { Card, Pill, Btn, PageHeader, Modal } from '../ui';
-import { Pagination, FormField, inputCls } from '../ui2';
+import { Pagination, FormField, inputCls, Select } from '../ui2';
 import { adminApi } from '../../../api/admin';
 import { apiErrorMessage } from '../../../api/apiClient';
 import { useLoad, ErrorLine, humanize } from '../adminBits';
@@ -116,8 +116,8 @@ export default function ServiceRequests() {
             <div className="flex flex-col lg:flex-row justify-between gap-4">
               <div className="space-y-2"><div className="flex flex-wrap gap-2 text-[10px] font-bold"><Pill tone="solid">REQ {String(r.id).slice(-8).toUpperCase()}</Pill><Pill>Received {fmtDate(r.createdAt)}</Pill></div><h2 className="text-3xl font-black font-sans leading-tight">{r.serviceNeeded}</h2></div>
               <div className="space-y-2 lg:w-72 shrink-0">
-                <select value={r.status} onChange={(e) => act(() => adminApi.serviceRequests.setStatus(r.id, e.target.value), 'Status updated')} className={inputCls}>{Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>Status: {v.label}</option>)}</select>
-                <select value={r.assignedTo?.id || ''} onChange={(e) => act(() => adminApi.serviceRequests.assign(r.id, e.target.value || null), 'Assignment updated')} className={inputCls}><option value="">Unassigned</option>{(admins.data || []).filter((a) => a.isActive).map((a) => <option key={a.id} value={a.id}>{a.email}</option>)}</select>
+                <Select value={r.status} onChange={(v) => act(() => adminApi.serviceRequests.setStatus(r.id, v), 'Status updated')} options={Object.entries(STATUS).map(([k, v]) => ({ value: k, label: `Status: ${v.label}` }))} className="w-full" />
+                <Select value={r.assignedTo?.id || ''} onChange={(v) => act(() => adminApi.serviceRequests.assign(r.id, v || null), 'Assignment updated')} options={[{ value: '', label: 'Unassigned' }, ...(admins.data || []).filter((a) => a.isActive).map((a) => ({ value: a.id, label: a.email }))]} className="w-full" />
                 <Btn className="w-full" onClick={() => setQuoteOpen(true)}><FiFileText /> New Quote (V{r.quotes.length + 1})</Btn>
               </div>
             </div>

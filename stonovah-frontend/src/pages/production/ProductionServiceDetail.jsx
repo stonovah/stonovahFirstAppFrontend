@@ -7,6 +7,7 @@ import { CONTACT_EMAIL, STAGE_NO, ngn, useProdData, usePageTitle } from './ProdL
 import { Breadcrumb, Btn, Card, ErrorBox, Eyebrow, Icon, Loading, Reveal } from './ProdUi';
 import toast from 'react-hot-toast';
 import { DEFAULT_ENGINE_STAGES, getDefaultService } from './prodDefaults';
+import { confirmDialog } from '../../components/ConfirmDialog';
 
 const mono = 'font-mono text-[10px] font-bold uppercase tracking-[0.18em]';
 
@@ -83,15 +84,15 @@ function Detail({ s }) {
   const stageNo = STAGE_NO[s.stage];
   const phone = options?.hotlinePhone;
 
-  const confirmSwitch = () => {
+  const confirmSwitch = async () => {
     if (!pkg?.items?.length) return true;
-    if (turnkey && pkg.mode !== 'FULL') return window.confirm('Adding the Full Package replaces the individual services in your package. Continue?');
-    if (!turnkey && pkg.mode === 'FULL') return window.confirm('This replaces the Full Package with individual services. Continue?');
+    if (turnkey && pkg.mode !== 'FULL') return confirmDialog({ title: 'Add the Full Package?', message: 'It replaces the individual services in your package.', confirmLabel: 'Continue' });
+    if (!turnkey && pkg.mode === 'FULL') return confirmDialog({ title: 'Use individual services?', message: 'This replaces the Full Package in your package.', confirmLabel: 'Continue' });
     return true;
   };
    const add = async (extra = {}) => {
     if (s.isDefault) { toast.error('Packaging opens once the catalogue is seeded.'); return null; }
-    if (!confirmSwitch()) return null;
+    if (!(await confirmSwitch())) return null;
     setBusy(true);
     const p = await addService(s.id, extra);
     setBusy(false);
