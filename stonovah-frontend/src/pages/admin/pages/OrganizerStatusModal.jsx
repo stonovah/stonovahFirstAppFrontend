@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { FiShield, FiLock, FiAlertTriangle } from 'react-icons/fi';
 import { Modal, Btn, Pill } from '../ui';
-import { FormField, inputCls } from '../ui2';
+import { FormField, inputCls, Select } from '../ui2';
 import { adminApi } from '../../../api/admin';
 import { apiErrorMessage } from '../../../api/apiClient';
 
@@ -21,7 +21,8 @@ export default function OrganizerStatusModal({ org, open, onClose, onDone }) {
   const [target, setTarget] = useState('SUSPENDED');
   const [reason, setReason] = useState(reasons[0]);
   const [memo, setMemo] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState('');
+  const busy = !!busyAction;
 
   useEffect(() => {
     if (!open) return;
@@ -34,13 +35,13 @@ export default function OrganizerStatusModal({ org, open, onClose, onDone }) {
   const label = target === 'ACTIVE' ? 'Confirm Reactivation' : target === 'SUSPENDED' ? 'Confirm Suspension' : 'Confirm Probation';
 
   const confirm = async () => {
-    setBusy(true);
+    setBusyAction('status');
     try {
       const updated = await adminApi.organizers.setStatus(org.id, { status: target, reason: target === 'ACTIVE' ? 'Reinstated by Stonovah' : reason, internalMemo: memo.trim() });
       toast.success(`${org.name} is now ${target.toLowerCase()}`);
       onClose(); onDone?.(updated);
     } catch (e) { toast.error(apiErrorMessage(e)); }
-    finally { setBusy(false); }
+    finally { setBusyAction(''); }
   };
 
   return (
@@ -59,7 +60,7 @@ export default function OrganizerStatusModal({ org, open, onClose, onDone }) {
           ))}
         </fieldset>
 
-        {target !== 'ACTIVE' && <FormField label="Reason (shown to the organizer)"><select value={reason} onChange={(e) => setReason(e.target.value)} className={inputCls}>{reasons.map((r) => <option key={r}>{r}</option>)}</select></FormField>}
+        {target !== 'ACTIVE' && <FormField label="Reason (shown to the organizer)"><Select value={reason} onChange={setReason} options={reasons.map((r) => ({ value: r, label: r }))} className="w-full" /></FormField>}
 
         <FormField label="Internal justification (mandatory)" required right={<span className="text-neutral-500 normal-case">{memo.length} / {MAX}</span>} error={memo.length > 0 && memo.trim().length < 10 ? 'Enter at least 10 characters' : ''}>
           <textarea rows={4} maxLength={MAX} value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="Record why this change is being made. Only admins see this." className={inputCls} />

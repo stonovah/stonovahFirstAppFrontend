@@ -1,5 +1,19 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
+    {
+      "source": "/((?!api/|assets/|stonovah-share\\.png|favicon\\.svg|icons\\.svg).*)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": {
+            "re": "[Ff]acebookexternalhit|[Ww]hat[Oo][Bb]|[Ww]hatsapp|[Tt]witterbot|[Tt]witter|[Ll]inked[Ii]n[Bb]ot|[Tt]elegram[Bb]ot|[Ss]lackbot|[Dd]iscordbot|[Gg]ooglebot|[Bb]ingbot|[Aa]pplebot|[Pp]interest|[Rr]eddit|[Ss]kypeUriPreview|[Ee]mbeddable|[Uu]rlpreview|[Ff]acebook|[Mm]essenger"
+          }
+        }
+      ],
+      "destination": "/api/share-preview?path=$1"
+    },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

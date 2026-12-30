@@ -92,7 +92,7 @@ function MediaTile({ id, m, can, reload, onRemove }) {
   );
 }
 
-function Editor({ p, all, reload }) {
+function Editor({ p, all, reload, setData }) {
   const navigate = useNavigate();
   const { can } = useProdAccess();
   const [f, setF] = useState(() => toF(p));
@@ -118,7 +118,21 @@ function Editor({ p, all, reload }) {
     setPct(null);
   };
   const toggleSvc = (id) => set('serviceIds', f.serviceIds.includes(id) ? f.serviceIds.filter((x) => x !== id) : [...f.serviceIds, id]);
-  const feature = (on) => run(() => A.setPastFeatured(p.id, on ? { featured: true, rank: rank ? Number(rank) : undefined } : { featured: false }), on ? 'Placed in a hero slot' : 'Removed from hero');
+  const patch = (value) => setData((current) => ({ ...current, ...value }));
+  const setLive = async (visible) => {
+    patch(visible ? { status: 'PUBLISHED' } : { status: 'HIDDEN', isFeatured: false, featuredRank: null });
+    setBusy(true);
+    try { await A.setPastVisibility(p.id, visible); toast.success(visible ? 'Published' : 'Hidden'); reload(); }
+    catch (e) { patch({ status: p.status, isFeatured: p.isFeatured, featuredRank: p.featuredRank }); toast.error(apiErrorMessage(e)); }
+    setBusy(false);
+  };
+  const feature = async (on) => {
+    patch({ isFeatured: on, featuredRank: on ? (rank ? Number(rank) : p.featuredRank ?? 1) : null });
+    setBusy(true);
+    try { await A.setPastFeatured(p.id, on ? { featured: true, rank: rank ? Number(rank) : undefined } : { featured: false }); toast.success(on ? 'Placed in a hero slot' : 'Removed from hero'); reload(); }
+    catch (e) { patch({ isFeatured: p.isFeatured, featuredRank: p.featuredRank }); toast.error(apiErrorMessage(e)); }
+    setBusy(false);
+  };
   const open = async () => { try { await openSigned(A.clearanceUrl(p.id)); } catch (e) { toast.error(apiErrorMessage(e)); } };
 
   return (
@@ -220,8 +234,8 @@ function Editor({ p, all, reload }) {
           <Card className="space-y-3 p-5">
             <span className={`${mono} text-white/45`}>Storefront & discovery</span>
             <div className="flex items-center justify-between gap-3"><div><b className="block text-xs">Publish to public portfolio</b><span className="text-[10px] text-white/40">{live ? 'Visible to everyone' : 'Not visible on the website'}</span></div>
-              <Toggle on={live} label="Live" disabled={!can.write || busy || (!live && !p.readiness.canPublish) || p.status === 'DRAFT' && dirty} onChange={(v) => run(() => A.setPastVisibility(p.id, v), v ? 'Published' : 'Hidden')} /></div>
-            {!live && p.readiness.missing.length > 0 && <div className="flex gap-2 rounded-lg bg-amber-500/10 p-3 text-[11px] text-amber-200"><FiAlertTriangle className="mt-0.5 shrink-0" /><span>Still needed: {p.readiness.missing.join(', ')}.</span></div>}
+              <Toggle on={live} label="Live" disabled={!can.write || busy || (!live && !p.readiness.canPublish) || p.status === 'DRAFT' && dirty} onChange={setLive} /></div>
+            {!live && p.readiness.missing.length > 0 && <div className="flex gap-2 rounded-lg bg-brand-black p-3 text-[11px] text-amber-200"><FiAlertTriangle className="mt-0.5 shrink-0" /><span>Still needed: {p.readiness.missing.join(', ')}.</span></div>}
             {!live && p.readiness.canPublish && <p className="text-[11px] text-emerald-300">Ready to publish.</p>}
             <div className="space-y-2 border-t border-white/10 pt-3">
               <span className="text-[10px] font-bold uppercase text-white/45">Hero slot (1 to 4)</span>
@@ -259,5 +273,5 @@ export default function ProdPastDetail() {
   const d = useLoad(() => A.pastOne(id), [id]);
   const svc = useLoad(() => A.services());
   if (!d.data) return d.error ? <Card className="p-10 text-center">{d.error} <Link to="/admin/production/past" className="text-[#FFBF00] underline">Back to past productions</Link></Card> : <p className="font-mono text-xs font-bold">LOADING…</p>;
-  return <><ErrorLine>{svc.error}</ErrorLine><Editor key={id} p={d.data} all={svc.data?.data ?? []} reload={d.reload} /></>;
+  return <><ErrorLine>{svc.error}</ErrorLine><Editor key={id} p={d.data} all={svc.data?.data ?? []} reload={d.reload} setData={d.setData} /></>;
 }

@@ -123,7 +123,7 @@ export default function RequestService() {
   };
 
   return (
-    <main className="min-h-screen bg-[#0a0a0a] font-sans text-white antialiased selection:bg-red-600 selection:text-white">
+    <main className="min-h-screen bg-brand-black font-sans text-white antialiased selection:bg-red-600 selection:text-white">
       <Navbar />
 
       <section className="relative overflow-hidden border-b border-white/5 bg-[radial-gradient(ellipse_at_top_left,rgba(225,6,19,0.18),transparent_55%)]">

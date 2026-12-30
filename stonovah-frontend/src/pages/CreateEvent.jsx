@@ -276,7 +276,7 @@ useEffect(() => {
 
   // ---------- screens ----------
   const shell = (children) => (
-    <div className="min-h-screen bg-[#FFBF00] text-black font-sans selection:bg-black selection:text-[#FFBF00]">
+    <div className="min-h-screen bg-brand-black text-white font-sans selection:bg-black selection:text-[#FFBF00]">
       <main className="p-4 md:p-8 overflow-x-hidden space-y-6">{children}</main>
     </div>
   );
@@ -384,7 +384,7 @@ useEffect(() => {
           type="button"
           onClick={() => go(currentStep - 1)}
           disabled={currentStep === 1 || busy}
-          className="bg-black/10 hover:bg-black/20 cursor-pointer text-black font-bold px-5 py-2.5 rounded-xl border border-black/20 flex items-center gap-2 transition disabled:opacity-40 disabled:cursor-not-allowed"
+          className="bg-white/5 hover:bg-white/10 cursor-pointer text-white font-bold px-5 py-2.5 rounded-xl border border-white/20 flex items-center gap-2 transition disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <FiArrowLeft /> {currentStep === 1 ? 'Back' : `Back to ${wizardSteps[currentStep - 2].title}`}
         </button>
@@ -394,7 +394,7 @@ useEffect(() => {
             type="button"
             onClick={saveDraft}
             disabled={busy || !titleOk(form)}
-            className="bg-black/10 hover:bg-black/20 cursor-pointer text-black font-bold px-4 py-2.5 rounded-xl border border-black/20 flex items-center gap-2 transition disabled:opacity-40 disabled:cursor-not-allowed"
+            className="bg-white/5 hover:bg-white/10 cursor-pointer text-white font-bold px-4 py-2.5 rounded-xl border border-white/20 flex items-center gap-2 transition disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <FiSave /> {busy ? 'Saving…' : 'Save as Draft'}
           </button>

@@ -12,7 +12,7 @@ export default function Logo({ className = "h-10 w-auto" }) {
           <span className="font-extrabold tracking-wider text-white text-lg uppercase">
             STONOVAH
           </span>
-          <span className="text-[9px] font-mono font-bold tracking-[0.25em] text-[#C0201E] uppercase mt-0.5">
+          <span className="text-[9px] font-mono font-bold tracking-[0.25em] text-brand-red uppercase mt-0.5">
             CREATIVE HOUSE
           </span>
         </div>

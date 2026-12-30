@@ -45,7 +45,7 @@ function Page({ p }) {
     <>
       <section className="relative border-b border-white/5">
         {p.coverUrl && <img src={p.coverUrl} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30" />}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-[#0a0a0a]/70 to-[#0a0a0a]/40" />
+        <div className="absolute inset-0 bg-gradient-to-t from-brand-black via-brand-black/70 to-brand-black/40" />
         <div className="relative mx-auto max-w-7xl px-5 pb-14 pt-6">
           <Breadcrumb items={[{ label: 'Home', to: '/' }, { label: 'Production', to: '/production' }, { label: 'Projects', to: '/production/projects' }, { label: p.title }]} />
           <div className="mt-24 max-w-3xl">

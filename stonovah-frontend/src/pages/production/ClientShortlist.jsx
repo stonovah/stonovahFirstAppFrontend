@@ -23,9 +23,17 @@ export default function ClientShortlist() {
   if (error || !s) return <LinkGone />;
 
   const toggle = async (role, c) => {
+    const prev = s;
+    const picked = !c.picked;
+    setLive({
+      ...prev,
+      roles: prev.roles.map((r) => (r.id === role.id
+        ? { ...r, pickedCount: (r.pickedCount ?? 0) + (picked ? 1 : -1), candidates: r.candidates.map((x) => (x.id === c.id ? { ...x, picked } : x)) }
+        : r)),
+    });
     setBusy(c.id);
-    try { setLive(await P.selectCandidate(token, role.id, c.id, !c.picked)); }
-    catch (e) { toast.error(apiErrorMessage(e)); }
+    try { setLive(await P.selectCandidate(token, role.id, c.id, picked)); }
+    catch (e) { setLive(prev); toast.error(apiErrorMessage(e)); }
     setBusy(null);
   };
 

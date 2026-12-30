@@ -16,7 +16,8 @@ export default function ApproveModal({ event, open, onClose, onDone }) {
   const [mode, setMode] = useState('immediate');
   const [publishAt, setPublishAt] = useState('');
   const [attest, setAttest] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState('');
+  const busy = !!busyAction;
 
   const t = event.tierSummary;
   const futureOk = mode === 'immediate' || (publishAt && new Date(publishAt) > new Date());
@@ -33,13 +34,13 @@ export default function ApproveModal({ event, open, onClose, onDone }) {
   ];
 
   const confirm = async () => {
-    setBusy(true);
+    setBusyAction('approve');
     try {
       const updated = await adminApi.events.approve(event.id, mode === 'immediate' ? { publishMode: 'immediate' } : { publishMode: 'scheduled', scheduledAt: new Date(publishAt).toISOString() });
       toast.success(mode === 'immediate' ? 'Event approved and published' : 'Event approved and scheduled');
       onClose(); onDone?.(updated);
     } catch (e) { toast.error(apiErrorMessage(e)); }
-    finally { setBusy(false); }
+    finally { setBusyAction(''); }
   };
 
   return (

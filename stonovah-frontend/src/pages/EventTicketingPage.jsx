@@ -54,7 +54,7 @@ export default function TicketingPage() {
   const [activeTab, setActiveTab] = useState('attendees');
 
   return (
-    <main className="min-h-screen bg-[#0a0a0a] font-sans text-white antialiased selection:bg-red-600 selection:text-white">
+    <main className="min-h-screen bg-brand-black font-sans text-white antialiased selection:bg-red-600 selection:text-white">
       <Navbar />
 
       {/* 1. HERO */}
@@ -220,7 +220,7 @@ export default function TicketingPage() {
                     <h4 className="mt-1 text-sm font-bold uppercase">Dynamic token active</h4>
                     <p className="mt-1 text-[11px] text-white/50">Refreshes every 15 seconds to ensure 100% turnstile validity.</p>
                   </div>
-                  <div className="flex w-full items-center justify-between rounded-lg border border-white/[0.07] bg-[#0a0a0a] p-3 font-mono text-[10px] text-white/60">
+                  <div className="flex w-full items-center justify-between rounded-lg border border-white/[0.07] bg-brand-black p-3 font-mono text-[10px] text-white/60">
                     <span>ENCRYPTION LOG:</span>
                     <span className="text-red-400">0x8F9...3B1 [VALID]</span>
                   </div>

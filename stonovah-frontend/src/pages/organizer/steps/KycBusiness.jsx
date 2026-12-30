@@ -31,12 +31,8 @@ export function BusinessForm({ biz, set }) {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Field as="select" label="Entity Structure / Classification" required
-            value={biz.entityType} onChange={(e) => set('entityType', e.target.value)}>
-            <option>Private Limited Company (Ltd / LLC)</option>
-            <option>Public Limited Company (PLC)</option>
-            <option>Business Name (Registered Enterprise)</option>
-            <option>Incorporated Trustees (NGO / Trust)</option>
-          </Field>
+            value={biz.entityType} onChange={(v) => set('entityType', v)}
+            options={['Private Limited Company (Ltd / LLC)', 'Public Limited Company (PLC)', 'Business Name (Registered Enterprise)', 'Incorporated Trustees (NGO / Trust)'].map((o) => ({ value: o, label: o }))} />
           <Field label="CAC Registration Number" required icon={FiHash}
             placeholder="RC-1849204"
             value={biz.cac} onChange={(e) => set('cac', e.target.value.toUpperCase())}
@@ -52,15 +48,11 @@ export function BusinessForm({ biz, set }) {
             value={biz.tin} onChange={(e) => set('tin', e.target.value)} />
           <div className="grid grid-cols-2 gap-2">
             <Field as="select" label="Jurisdiction" required
-              value={biz.country} onChange={(e) => set('country', e.target.value)}>
-              <option>Nigeria (NG)</option>
-              <option>Ghana (GH)</option>
-              <option>United Kingdom (UK)</option>
-            </Field>
+              value={biz.country} onChange={(v) => set('country', v)}
+              options={['Nigeria (NG)', 'Ghana (GH)', 'United Kingdom (UK)'].map((o) => ({ value: o, label: o }))} />
             <Field as="select" label="State" required
-              value={biz.state} onChange={(e) => set('state', e.target.value)}>
-              {NIGERIAN_STATES.map((s) => <option key={s}>{s} State</option>)}
-            </Field>
+              value={biz.state} onChange={(v) => set('state', v)}
+              options={NIGERIAN_STATES.map((s) => ({ value: `${s} State`, label: `${s} State` }))} />
           </div>
         </div>
 

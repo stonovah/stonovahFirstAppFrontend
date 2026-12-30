@@ -9,7 +9,7 @@ import { apiErrorMessage } from '../api/apiClient';
 import { CART_KEY, PENDING_KEY, naira, fmtDay, fmtTime } from './public/publicLive';
 
 const Shell = ({ children }) => (
-  <main className="min-h-screen bg-[#FFBF00] text-[#111111] font-sans antialiased selection:bg-[#E50914] selection:text-white">
+  <main className="min-h-screen bg-brand-black text-white font-sans antialiased selection:bg-[#E50914] selection:text-white">
     <Navbar /><div className="max-w-2xl mx-auto px-6 py-16">{children}</div><Footer />
   </main>
 );
@@ -85,7 +85,7 @@ export default function CheckoutComplete() {
             <p className="text-xs text-neutral-300 flex items-start gap-2"><FiLoader className="animate-spin mt-0.5 shrink-0" /> Your tickets are being prepared. Your download links will appear here in a moment.</p>
           )}
           {preparing && waited && (
-            <p className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3">Your payment is confirmed, but your tickets are taking longer than usual. Refresh this page in a minute, or contact <a href="mailto:contact@stonovah.com" className="underline font-bold">contact@stonovah.com</a> with reference <b>{ref}</b>.</p>
+            <p className="text-xs text-amber-300 bg-brand-black border border-amber-500/30 rounded-lg p-3">Your payment is confirmed, but your tickets are taking longer than usual. Refresh this page in a minute, or contact <a href="mailto:contact@stonovah.com" className="underline font-bold">contact@stonovah.com</a> with reference <b>{ref}</b>.</p>
           )}
 
           {!preparing && (

@@ -6,6 +6,7 @@ import {
   FiCheck, FiInfo, FiArrowLeft, FiBarChart2, FiCheckSquare, FiSquare, FiClipboard,
 } from 'react-icons/fi';
 import { Card, Badge, Field, ActionBar, fadeUp } from './shared';
+import { Select } from '../../admin/ui2';
 
 const tiers = [
   { id: 'A', label: 'TIER A', range: 'Up to 5,000', desc: 'Intimate auditoriums, clubs & boutique showcases' },
@@ -47,7 +48,7 @@ export default function AccountCredentials({ form, update, onNext, onSave, saved
   const score = rules.filter((r) => r.ok).length;
   const strength = ['—', 'WEAK', 'FAIR', 'STRONG', 'VERY STRONG'][score];
   const strengthPct = Math.min(100, Math.round((score / 4) * 80 + Math.min(form.password.length, 20)));
-  const barColor = score <= 1 ? 'bg-red-600' : score === 2 ? 'bg-orange-500' : score === 3 ? 'bg-[#FFBF00]' : 'bg-emerald-400';
+  const barColor = score <= 1 ? 'bg-red-600' : score === 2 ? 'bg-orange-500' : score === 3 ? 'bg-brand-black' : 'bg-emerald-400';
   const mismatch = form.confirmPassword && form.password !== form.confirmPassword;
 
   const checks = [
@@ -74,13 +75,13 @@ export default function AccountCredentials({ form, update, onNext, onSave, saved
       <motion.div initial="hidden" animate="visible" variants={fadeUp} className="space-y-2">
         <div className="flex items-center gap-2 text-[10px] font-mono font-bold uppercase tracking-widest">
           <span className="bg-black text-red-400 px-2 py-1 rounded">REGULATORY GATE V4.2</span>
-          <span className="text-black/60">//</span>
-          <span className="text-black/80">ORGANIZER SYNDICATE ONBOARDING</span>
+          <span className="text-white/60">//</span>
+          <span className="text-white/80">ORGANIZER SYNDICATE ONBOARDING</span>
         </div>
         <h1 className="text-3xl md:text-5xl font-black tracking-tight font-sans">
           Create Organizer Master Account
         </h1>
-        <p className="text-xs md:text-sm font-mono text-black/80 max-w-2xl leading-relaxed">
+        <p className="text-xs md:text-sm font-mono text-white/80 max-w-2xl leading-relaxed">
           Establish your enterprise credentials and security profile to access Stonovah's event
           management, multi-currency ticketing engine, and instant turnstile networks.
         </p>
@@ -126,15 +127,12 @@ export default function AccountCredentials({ form, update, onNext, onSave, saved
               <div>
                 <label className="block text-[10px] text-neutral-400 mb-1">Direct Contact Phone *</label>
                 <div className="flex gap-2">
-                  <select
+                  <Select
                     value={form.dialCode}
-                    onChange={(e) => update('dialCode', e.target.value)}
-                    className="bg-neutral-900 border border-neutral-800 rounded-xl px-2 py-2.5 text-xs text-white focus:outline-none focus:border-[#FFBF00]"
-                  >
-                    {dialCodes.map((d) => (
-                      <option key={d.code} value={d.code}>{d.flag} {d.code}</option>
-                    ))}
-                  </select>
+                    onChange={(v) => update('dialCode', v)}
+                    options={dialCodes.map((d) => ({ value: d.code, label: `${d.flag} ${d.code}` }))}
+                    className="w-[132px] shrink-0"
+                  />
                   <input
                     type="tel"
                     inputMode="numeric"
@@ -324,7 +322,7 @@ export default function AccountCredentials({ form, update, onNext, onSave, saved
             disabled={remaining.length > 0 || busy}
           />
           {remaining.length > 0 && (
-            <p className="text-[10px] font-mono text-black/70 -mt-3">
+            <p className="text-[10px] font-mono text-white/70 -mt-3">
               Still needed: {remaining.map((r) => r.label).join(', ')}.
             </p>
           )}

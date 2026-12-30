@@ -36,7 +36,7 @@ export const Step = ({ n, title, sub, children }) => (
 
 export const Chip = ({ on, onClick, children, className = '' }) => (
   <button type="button" onClick={onClick} aria-pressed={on}
-    className={`text-left p-4 rounded-xl border transition cursor-pointer ${on ? 'bg-[#FFBF00] text-black border-[#FFBF00]' : 'bg-neutral-900 text-neutral-300 border-neutral-800 hover:border-neutral-600'} ${className}`}>
+    className={`text-left p-4 rounded-xl border transition cursor-pointer ${on ? 'bg-brand-black text-white border-[#FFBF00]' : 'bg-neutral-900 text-neutral-300 border-neutral-800 hover:border-neutral-600'} ${className}`}>
     {children}
   </button>
 );
@@ -104,18 +104,18 @@ export function RequestSuccess({ done, email, onClose }) {
       {done && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
           <motion.div initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="bg-black border-2 border-[#FFBF00] text-white p-8 rounded-3xl max-w-md w-full text-center shadow-2xl space-y-3">
-            <div className="w-16 h-16 bg-[#FFBF00] text-black rounded-full flex items-center justify-center text-3xl mx-auto font-black">✓</div>
+            <div className="w-16 h-16 bg-brand-black text-[#FFBF00] rounded-full flex items-center justify-center text-3xl mx-auto font-black">✓</div>
             <span className="text-[10px] font-mono text-[#FFBF00] font-bold uppercase tracking-widest block">REFERENCE {done.ref}</span>
             <h3 className="text-2xl font-black uppercase">Request received</h3>
             <p className="text-xs text-neutral-300 leading-relaxed">Our team will review your request and reply to you by email. Quote this reference if you contact us.</p>
             {done.failed.length > 0 && (
-              <p className="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3 text-left">
+              <p className="text-[11px] text-amber-300 bg-brand-black border border-amber-500/30 rounded-lg p-3 text-left">
                 Your request was sent, but these files did not upload: {done.failed.join(', ')}. Please email them to contact@stonovah.com with reference {done.ref}.
               </p>
             )}
             <div className="flex gap-2 pt-2">
               <button type="button" onClick={onClose} className="flex-1 border border-neutral-700 hover:border-white text-white font-bold text-xs uppercase py-3 rounded-xl transition cursor-pointer">Close</button>
-              <Link to="/" className="flex-1 bg-[#FFBF00] text-black font-black text-xs uppercase py-3 rounded-xl hover:bg-amber-400 transition">Back to home</Link>
+              <Link to="/" className="flex-1 bg-brand-black text-white font-black text-xs uppercase py-3 rounded-xl hover:bg-brand-black hover:text-[#FFBF00] transition">Back to home</Link>
             </div>
           </motion.div>
         </motion.div>

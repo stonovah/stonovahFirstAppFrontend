@@ -12,7 +12,7 @@ export function LinkGone({ message }) {
 
 export default function ClientLayout() {
   return (
-    <div className="min-h-screen bg-[#0a0a0a] font-sans text-white antialiased">
+    <div className="min-h-screen bg-brand-black font-sans text-white antialiased">
       <div className="border-b border-white/5 bg-black/60">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-3">
           <span className="flex items-center gap-2 rounded bg-red-600/20 px-2.5 py-1.5 font-mono text-[9px] font-bold tracking-[0.16em] text-red-400">

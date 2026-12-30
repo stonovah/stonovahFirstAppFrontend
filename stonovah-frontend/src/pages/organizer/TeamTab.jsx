@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { FiTrash2, FiUserPlus, FiSend } from 'react-icons/fi';
 import { Card, Pill, Btn, Modal } from '../admin/ui';
-import { FormField, inputCls } from '../admin/ui2';
+import { FormField, inputCls, Select } from '../admin/ui2';
 import { teamApi } from '../../api/team';
 import { apiErrorMessage } from '../../api/apiClient';
 
@@ -81,9 +81,7 @@ export default function TeamTab() {
                 <tr key={m.id} className="border-t border-neutral-800">
                   <td className="py-3"><b className="block">{m.name || m.email.split('@')[0]}</b><span className="text-neutral-400">{m.email}</span></td>
                   <td>
-                    <select value={m.role} onChange={(e) => changeRole(m, e.target.value)} className="bg-neutral-900 border border-neutral-800 rounded-lg px-2 py-1.5 text-xs cursor-pointer">
-                      {ROLE_ORDER.map((r) => <option key={r} value={r}>{roles[r].label}</option>)}
-                    </select>
+                    <Select value={m.role} onChange={(v) => changeRole(m, v)} options={ROLE_ORDER.map((r) => ({ value: r, label: roles[r].label }))} className="min-w-[140px]" />
                   </td>
                   <td>
                     {m.status === 'ACTIVE' ? <Pill tone="green">Active</Pill> : m.inviteExpired ? <Pill tone="red">Invite expired</Pill> : <Pill tone="amber">Invited</Pill>}
@@ -112,7 +110,7 @@ export default function TeamTab() {
           <FormField label="Email" required error={err}><input value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={inputCls} /></FormField>
           <FormField label="Name (optional)"><input value={f.name} maxLength={80} onChange={(e) => setF({ ...f, name: e.target.value })} className={inputCls} /></FormField>
           <FormField label="Role" hint={roles[f.role].description}>
-            <select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })} className={inputCls}>{ROLE_ORDER.map((r) => <option key={r} value={r}>{roles[r].label}</option>)}</select>
+            <Select value={f.role} onChange={(v) => setF({ ...f, role: v })} options={ROLE_ORDER.map((r) => ({ value: r, label: roles[r].label }))} className="w-full" />
           </FormField>
           <p className="text-[10px] text-neutral-500">They get an email to create their own login. The email must not already have a Stonovah account.</p>
           <div className="flex gap-2"><Btn variant="soft" onClick={() => setOpen(false)}>Cancel</Btn><Btn disabled={!emailOk(f.email.trim()) || dup || busy === 'invite'} onClick={sendInvite}>{busy === 'invite' ? 'Sending…' : 'Send Invite'}</Btn></div>

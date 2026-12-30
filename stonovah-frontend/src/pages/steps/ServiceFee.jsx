@@ -26,21 +26,21 @@ export default function ServiceFee({ form, update, ctx }) {
     <div className="space-y-6">
       {/* PAGE TITLE */}
       <div className="space-y-1">
-        <div className="flex items-center gap-3 text-[10px] font-mono font-bold text-black/70 uppercase tracking-widest">
+        <div className="flex items-center gap-3 text-[10px] font-mono font-bold text-white/70 uppercase tracking-widest">
           <span>MONETIZATION ARCHITECTURE</span>
           <span>•</span>
-          <span className="flex items-center gap-1 text-black">
+          <span className="flex items-center gap-1 text-white">
             <FiLock className="text-xs" /> ZERO FRICTION ESCROW
           </span>
         </div>
 
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <h1 className="text-3xl md:text-5xl font-black uppercase tracking-tight text-black font-sans leading-none">
+            <h1 className="text-3xl md:text-5xl font-black uppercase tracking-tight text-white font-sans leading-none">
               How should the {pct}% service <br className="hidden md:inline" />
               fee be handled?
             </h1>
-            <p className="text-xs font-mono text-black/80 max-w-2xl mt-2 leading-relaxed">
+            <p className="text-xs font-mono text-white/80 max-w-2xl mt-2 leading-relaxed">
               Stonovah charges a nominal {pct}% platform & cryptographic turnstile service fee on paid
               admissions. Choose how this fee is absorbed across your active ticket inventory.
             </p>

@@ -170,7 +170,7 @@ export default function ProdOverview() {
             <>
               <TrendChart t={t.data} />
               <div className="flex flex-wrap gap-4 text-[11px] text-white/65">
-                {t.data.series.map((s, k) => <span key={s.slug} className="flex items-center gap-2"><span className="h-2 w-2 rounded-full" style={{ background: COLORS[k % COLORS.length] }} />{s.name} ({s.values.reduce((a, b) => a + b, 0)})</span>)}
+                {t.data.series.map((s, k) => <span key={s.slug} className="flex items-center gap-2"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: '#0a0a0a', border: `1px solid ${COLORS[k % COLORS.length]}` }} />{s.name} ({s.values.reduce((a, b) => a + b, 0)})</span>)}
               </div>
             </>
           )}

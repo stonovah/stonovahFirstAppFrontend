@@ -59,7 +59,7 @@ export default function SettlementAccountCard({ bank, onChanged, canEdit = true 
         )}
 
         {bank.pending && (
-          <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 text-xs">
+          <div className="bg-brand-black border border-amber-500/30 rounded-xl p-3 text-xs">
             <b>Waiting for review:</b> {bank.pending.bankName} •••• {bank.pending.last4} ({bank.pending.accountName}). Compliance will check that the account name matches your KYC record.
           </div>
         )}

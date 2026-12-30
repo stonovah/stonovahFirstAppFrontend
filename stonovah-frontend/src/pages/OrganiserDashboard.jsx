@@ -4,11 +4,11 @@ import {
   FiGrid, FiCalendar, FiPlusSquare, FiShield, FiUsers, 
   FiDollarSign, FiCreditCard, FiSliders, FiSettings, FiSearch, 
   FiEdit, FiEye, FiExternalLink, FiDownload, FiMapPin, FiClock,
-  FiActivity, FiCheckCircle, FiChevronLeft, FiChevronRight, FiMaximize2
+  FiActivity, FiCheckCircle, FiChevronLeft, FiChevronRight, FiMaximize2, FiMenu
 } from 'react-icons/fi';
 import Navbar from '../components/Navbar/Navbar';
 import Footer from '../components/Footer/Footer';
-import Sidebar from '../components/Sidebar/Sidebar';
+import Sidebar, { MobileDrawer } from '../components/Sidebar/Sidebar';
 import OrganiserEvent from './OrganiserEvent';
 import CreateEvent from './CreateEvent';
 import CheckIn from './CheckIn';
@@ -30,8 +30,9 @@ function OrganiserDashboardInner() {
   const [, setParams] = useSearchParams();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTierFilter, setSelectedTierFilter] = useState('All Ticket Tiers');
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
-  const changeTab = (tab) => { setParams({}); setActiveTab(tab); };
+  const changeTab = (tab) => { setParams({}); setActiveTab(tab); setMobileNavOpen(false); };
   const openScanner = (eventId) => { setParams({ event: eventId }); setActiveTab('Gate Check-In & Scanner'); };
   const openCreateEvent = (params) => { setParams(params); setActiveTab('Create Event'); };
   const editEvent = (id, step = 1) => openCreateEvent({ event: id, step: String(step) });
@@ -42,6 +43,25 @@ function OrganiserDashboardInner() {
   const kyc = user?.organizerProfile?.kycStatus;
   const can = useCan();
   const canWrite = can('events.write')
+
+  const operationsNav = (onNavigate = changeTab) => (
+    <>
+      <div className="mb-5 flex items-center justify-between gap-3 px-2">
+        <span className="text-[9px] font-mono font-bold uppercase text-white/60 tracking-widest">EVENT OPERATIONS</span>
+        <NotificationBell onNavigate={onNavigate} />
+      </div>
+      <Sidebar activeTab={activeTab} setActiveTab={onNavigate} />
+      <div className="mt-6 space-y-2 rounded-xl border border-black bg-black p-4 text-white">
+        <div className="flex justify-between items-center text-[10px] font-mono">
+          <span className="text-neutral-400">ACCOUNT VERIFICATION</span>
+          <span className={`font-bold ${kyc === 'VERIFIED' ? 'text-emerald-400' : kyc === 'REJECTED' ? 'text-red-400' : 'text-[#FFBF00]'}`}>{kyc || '—'}</span>
+        </div>
+        <span className="text-[9px] font-mono text-neutral-400 block">
+          {kyc === 'VERIFIED' ? 'You can submit events for review.' : 'Event submission unlocks once KYC is verified.'}
+        </span>
+      </div>
+    </>
+  );
 
   // Sample Attendees Data
   const attendees = [
@@ -150,41 +170,30 @@ function OrganiserDashboardInner() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FFBF00] text-black font-sans selection:bg-black selection:text-[#FFBF00]">
+    <div className="min-h-screen bg-brand-black text-white font-sans selection:bg-black selection:text-[#FFBF00]">
       {/* GLOBAL TOP NAVIGATION HEADER */}
       <Navbar />
 
-      {/* DASHBOARD LAYOUT */}
-      <div className="flex flex-col lg:flex-row min-h-[calc(100vh-53px)]">
-        
-        {/* LEFT SIDEBAR NAVIGATION */}
-        <aside className="w-full lg:w-64 bg-[#FFBF00] border-r-2 border-black/20 p-4 space-y-6 shrink-0">
-          <div>
-            <div className="flex items-center justify-between mb-3 px-2">
-              <span className="text-[9px] font-mono font-bold uppercase text-black/60 tracking-widest">EVENT OPERATIONS</span>
-              <NotificationBell onNavigate={changeTab} />
-            </div>
-            {/* Pass state and state updater props to Sidebar */}
-            <Sidebar activeTab={activeTab} setActiveTab={changeTab} />
-          </div>
+      <MobileDrawer open={mobileNavOpen} onClose={() => setMobileNavOpen(false)} title="Event operations">
+        {operationsNav((tab) => { changeTab(tab); setMobileNavOpen(false); })}
+      </MobileDrawer>
 
-          {/* CAPACITY WIDGET AT BOTTOM */}
-          <div className="bg-black text-white p-4 rounded-xl border border-black space-y-2">
-            <div className="flex justify-between items-center text-[10px] font-mono">
-              <span className="text-neutral-400">ACCOUNT VERIFICATION</span>
-              <span className={`font-bold ${kyc === 'VERIFIED' ? 'text-emerald-400' : kyc === 'REJECTED' ? 'text-red-400' : 'text-[#FFBF00]'}`}>{kyc || '—'}</span>
-            </div>
-            <span className="text-[9px] font-mono text-neutral-400 block">
-              {kyc === 'VERIFIED' ? 'You can submit events for review.' : 'Event submission unlocks once KYC is verified.'}
-            </span>
-          </div>
+      {/* DASHBOARD LAYOUT */}
+      <div className="flex min-h-[calc(100vh-53px)] flex-col lg:flex-row">
+        {/* LEFT SIDEBAR NAVIGATION */}
+        <aside className="hidden w-64 shrink-0 space-y-6 border-r-2 border-black/20 bg-brand-black p-4 lg:block">
+          {operationsNav()}
         </aside>
 
         {/* MAIN DASHBOARD CONTENT */}
-        <main className="flex-1 p-4 md:p-8 space-y-8 overflow-x-hidden">
+        <main className="min-w-0 flex-1 space-y-8 overflow-x-hidden bg-[radial-gradient(ellipse_at_top_left,rgba(255,191,0,0.10),transparent_50%)] p-4 md:p-8">
+          <div className="mb-6 flex items-center gap-3 lg:hidden">
+            <button type="button" aria-label="Open navigation" aria-expanded={mobileNavOpen} onClick={() => setMobileNavOpen(true)} className="cursor-pointer rounded-lg border border-white/10 bg-white/5 p-2 text-white transition-colors hover:bg-white/10"><FiMenu /></button>
+            <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-white/60">Event operations</span>
+            <div className="ml-auto"><NotificationBell onNavigate={changeTab} /></div>
+          </div>
           {renderTabContent()}
         </main>
-
       </div>
 
       {/* DASHBOARD FOOTER */}

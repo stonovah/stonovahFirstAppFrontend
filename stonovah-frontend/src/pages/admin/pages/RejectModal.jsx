@@ -21,17 +21,18 @@ export default function RejectModal({ event, open, onClose, onDone }) {
   const [cat, setCat] = useState(null);
   const [text, setText] = useState('');
   const [resubmit, setResubmit] = useState(true);
-  const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState('');
+  const busy = !!busyAction;
   const valid = cat !== null && text.trim().length >= MIN;
 
   const confirm = async () => {
-    setBusy(true);
+    setBusyAction('reject');
     try {
       const updated = await adminApi.events.reject(event.id, { reasonCategory: categories[cat][0], feedback: text.trim(), allowResubmitWithoutKyc: resubmit });
       toast.success(`Sent back. ${event.organizer?.name} has been notified.`);
       onClose(); onDone?.(updated);
     } catch (e) { toast.error(apiErrorMessage(e)); }
-    finally { setBusy(false); }
+    finally { setBusyAction(''); }
   };
 
   return (

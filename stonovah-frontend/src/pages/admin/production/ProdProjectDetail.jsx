@@ -12,6 +12,8 @@ import { Select } from '../ui2';
 import { useProdAccess } from './useProdAccess';
 import { ngn, mono, FORMAT_LABEL, STAGE_LABEL, PROJECT_STATUS, WORK_STATUS, TRANCHE_STATUS, LIFECYCLE, FORMAT_OPTIONS, nairaStr, d10 } from './prodAdmin';
 
+const optimisticNow = () => new Date().toISOString();
+const isOverdue = (dueDate) => new Date(dueDate) < new Date();
 const STAGE_OPTS = [...LIFECYCLE, 'CROSS'].map((s) => ({ value: s, label: STAGE_LABEL[s] }));
 const LIFE_OPTS = LIFECYCLE.map((s) => ({ value: s, label: STAGE_LABEL[s] }));
 const FILE_EXT = ['pdf', 'docx', 'xlsx', 'pptx', 'zip', 'png', 'jpg', 'jpeg'];
@@ -192,7 +194,13 @@ function MilestonesTab({ p, can, reload }) {
   const ms = useLoad(() => A.milestones(p.id), [p.id]);
   const [dlg, setDlg] = useState(null);
   const refresh = () => { setDlg(null); ms.reload(); reload(); };
-  const toggle = async (m) => { try { await A.updateMilestone(p.id, m.id, { completed: !m.completedAt }); ms.reload(); reload(); } catch (e) { toast.error(apiErrorMessage(e)); } };
+  const patch = (id, value) => ms.setData((current = []) => current.map((m) => (m.id === id ? { ...m, ...value } : m)));
+  const toggle = async (m) => {
+    const completedAt = m.completedAt ? null : optimisticNow();
+    patch(m.id, { completedAt });
+    try { await A.updateMilestone(p.id, m.id, { completed: !!completedAt }); ms.reload(); reload(); }
+    catch (e) { patch(m.id, { completedAt: m.completedAt }); toast.error(apiErrorMessage(e)); }
+  };
   const rows = ms.data ?? [];
   return (
     <div className="space-y-4">
@@ -200,7 +208,7 @@ function MilestonesTab({ p, can, reload }) {
       <ErrorLine>{ms.error}</ErrorLine>
       {ms.data && !rows.length && <Card className="p-8 text-center text-sm text-white/40">No milestones yet.</Card>}
       {rows.map((m) => {
-        const late = !m.completedAt && m.dueDate && new Date(m.dueDate) < new Date();
+        const late = !m.completedAt && m.dueDate && isOverdue(m.dueDate);
         return (
           <Card key={m.id} className="flex flex-wrap items-center gap-3 p-4">
             <button type="button" aria-label="Toggle complete" disabled={!can.write} onClick={() => toggle(m)} className={`flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded border disabled:cursor-not-allowed ${m.completedAt ? 'border-emerald-500 bg-emerald-500' : 'border-white/25'}`}>{m.completedAt && <FiCheck className="text-xs" />}</button>
@@ -274,7 +282,7 @@ function BudgetTab({ p, can, reload }) {
       </Card>
       {b.nextTranche && <Card className="border-l-4 border-l-amber-500 p-4 text-xs"><span className={`${mono} text-[9px] text-white/45`}>Next scheduled tranche</span><p className="mt-1"><b>{b.nextTranche.label}</b>: {ngn(b.nextTranche.amountKobo, true)}{b.nextTranche.trigger ? ` • ${b.nextTranche.trigger}` : ''}</p></Card>}
       <Card className="overflow-x-auto">
-        <table className="w-full min-w-[720px] text-left text-xs">
+        <table className="w-full min-w-180 text-left text-xs">
           <thead><tr className={`${mono} border-b border-white/10 text-[9px] text-white/40`}><th className="p-3">#</th><th className="p-3">Tranche</th><th className="p-3 text-right">Amount</th><th className="p-3">Status</th><th className="p-3">Bank reference</th><th className="p-3" /></tr></thead>
           <tbody>
             {b.tranches.map((t) => (

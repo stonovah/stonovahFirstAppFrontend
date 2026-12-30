@@ -43,7 +43,7 @@ export default function AdminLogin() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FFBF00] text-black font-sans flex flex-col selection:bg-black selection:text-[#FFBF00]">
+    <div className="min-h-screen bg-brand-black text-white font-sans flex flex-col selection:bg-black selection:text-[#FFBF00]">
       <Navbar/>
 
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 md:p-8 space-y-8">

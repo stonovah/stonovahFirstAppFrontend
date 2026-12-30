@@ -9,7 +9,7 @@ import Media from '../components/portfolio/Media';
 import { usePastEvent, coverOf, isVideo, fmtShort } from './public/publicLive';
 
 const Shell = ({ children }) => (
-  <main className="min-h-screen bg-[#FFBF00] text-[#111111] font-sans antialiased selection:bg-[#E50914] selection:text-white">
+  <main className="min-h-screen bg-brand-black text-white font-sans antialiased selection:bg-[#E50914] selection:text-white">
     <Navbar />{children}<Footer />
   </main>
 );

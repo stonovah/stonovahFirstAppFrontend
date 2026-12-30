@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiUser, FiCreditCard, FiSliders, FiBell, FiLock, FiUsers, FiSave, FiRotateCcw, FiShield, FiCheck, FiUpload, FiTrash2 } from 'react-icons/fi';
 import { Card, Pill, Btn, PageHeader } from '../../admin/ui';
-import { Toggle, FormField, inputCls } from '../../admin/ui2';
+import { Toggle, FormField, inputCls, Select } from '../../admin/ui2';
 import TeamTab from '../TeamTab';
 import SettlementPane from '../SettlementPane';
 import { passwordRules } from '../steps/AccountCredentials';
@@ -161,10 +161,7 @@ export default function OrganizerSettings() {
                 </FormField>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <FormField label="Default ticket template">
-                    <select value={d.defaults.defaultTemplateId || ''} onChange={(e) => setSec('defaults', 'defaultTemplateId', e.target.value || null)} className={inputCls}>
-                      <option value="">No default (choose each time)</option>
-                      {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                    </select>
+                    <Select value={d.defaults.defaultTemplateId || ''} onChange={(v) => setSec('defaults', 'defaultTemplateId', v || null)} options={[{ value: '', label: 'No default (choose each time)' }, ...templates.map((t) => ({ value: t.id, label: t.name }))]} className="w-full" />
                   </FormField>
                   <FormField label="Low inventory alert at (% sold)" error={show('lowStockPct')}>
                     <input type="number" min="50" max="100" value={d.defaults.lowStockPct} onChange={(e) => setSec('defaults', 'lowStockPct', Number(e.target.value))} className={inputCls} />

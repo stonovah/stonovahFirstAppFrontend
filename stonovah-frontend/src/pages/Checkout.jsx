@@ -11,7 +11,7 @@ import { MAX_PER_TYPE } from '../components/tickets/TicketPicker';
 import { PENDING_KEY, readCart, usePublicEvent, naira, remaining, fmtDay, fmtTime, eventFacts } from './public/publicLive';
 
 const Shell = ({ children }) => (
-  <main className="min-h-screen bg-[#FFBF00] text-[#111111] font-sans antialiased selection:bg-[#E50914] selection:text-white">
+  <main className="min-h-screen bg-brand-black text-white font-sans antialiased selection:bg-[#E50914] selection:text-white">
     <Navbar />{children}<Footer />
   </main>
 );
@@ -102,7 +102,7 @@ export default function Checkout() {
             <Field label="Phone *" error={show('phone')}><input type="tel" autoComplete="tel" maxLength={20} value={f.phone} onChange={(x) => setF({ ...f, phone: x.target.value })} placeholder="+234 …" className={input} /></Field>
             <p className="text-[11px] text-neutral-400">Your tickets are emailed to this address, so double-check it.</p>
 
-            {adjusted && <p className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3">Some tickets sold out while you were choosing, so we reduced your order. Check the summary before paying.</p>}
+            {adjusted && <p className="text-xs text-amber-300 bg-brand-black border border-amber-500/30 rounded-lg p-3">Some tickets sold out while you were choosing, so we reduced your order. Check the summary before paying.</p>}
             {msg && <p className="text-xs text-red-300 bg-red-950/40 border border-red-900 rounded-lg p-3">{msg}</p>}
 
             <button type="submit" disabled={busy || lines.length === 0 || facts.ended}

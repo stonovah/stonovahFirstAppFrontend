@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 
 export default function Footer() {
   return (
-    <footer className="bg-[#0A0A0A] text-white px-8 pt-12 pb-8 border-t border-neutral-900">
+    <footer className="bg-brand-black text-white px-8 pt-12 pb-8 border-t border-neutral-900">
       <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8 mb-12 text-xs">
         <div>
           <span className="font-black tracking-tighter text-base block mb-3">STONOVAH</span>
@@ -17,8 +17,14 @@ export default function Footer() {
         <div>
           <h4 className="font-mono text-[#FACC15] text-[10px] font-bold uppercase mb-3">OPERATIONAL ARMS</h4>
           <ul className="space-y-2 text-neutral-400 text-[11px]">
-            {['01 // Production', '02 // Music', '03 // Talent Management', '04 // Distribution', '05 // Publishing'].map((t) => (
-              <li key={t}><a href="/#arms" className="hover:text-white">{t}</a></li>
+            {[
+              { label: '01 // Production', href: '/#arms' },
+              { label: '02 // Music', href: '/music' },
+              { label: '03 // Talent Management', to: '/talent' },
+              { label: '04 // Distribution', to: '/distribution' },
+              { label: '05 // Publishing', href: '/#arms' },
+            ].map((item) => (
+              <li key={item.label}>{item.to ? <Link to={item.to} className="hover:text-white">{item.label}</Link> : <a href={item.href} className="hover:text-white">{item.label}</a>}</li>
             ))}
             <li><Link to="/events" className="hover:text-white">06 // Events</Link></li>
             <li><a href="/#arms" className="hover:text-white">07 // Learning</a></li>
@@ -36,6 +42,8 @@ export default function Footer() {
           <h4 className="font-mono text-[#FACC15] text-[10px] font-bold uppercase mb-3">PLATFORM</h4>
           <ul className="space-y-2 text-neutral-400 text-[11px]">
             <li><Link to="/events" className="hover:text-white">Browse events</Link></li>
+            <li><Link to="/publishing/store" className="hover:text-white">Browse the ebook store</Link></li>
+            <li><Link to="/publishing/account/register" className="hover:text-white">Create a reader account</Link></li>
             <li><Link to="/request-service" className="hover:text-white">Request a service</Link></li>
             <li><Link to="/organizer/register" className="hover:text-white">Create an organizer account</Link></li>
             <li><Link to="/login" className="hover:text-white">Log in</Link></li>

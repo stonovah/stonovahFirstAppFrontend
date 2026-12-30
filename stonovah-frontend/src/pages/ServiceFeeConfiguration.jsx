@@ -50,7 +50,7 @@ export default function ServiceFeeConfiguration() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FFBF00] text-black font-sans selection:bg-black selection:text-[#FFBF00]">
+    <div className="min-h-screen bg-brand-black text-white font-sans selection:bg-black selection:text-[#FFBF00]">
       
       <Navbar/>
 
@@ -58,9 +58,9 @@ export default function ServiceFeeConfiguration() {
       <div className="flex flex-col lg:flex-row min-h-[calc(100vh-57px)]">
         
         {/* LEFT SIDEBAR */}
-        <aside className="w-full lg:w-64 bg-[#FFBF00] border-r-2 border-black/20 p-4 space-y-6 shrink-0 flex flex-col justify-between">
+        <aside className="w-full lg:w-64 bg-brand-black border-r-2 border-black/20 p-4 space-y-6 shrink-0 flex flex-col justify-between">
           <div className="space-y-6">
-            <span className="text-[9px] font-mono font-bold uppercase text-black/60 tracking-widest block px-2">
+            <span className="text-[9px] font-mono font-bold uppercase text-white/60 tracking-widest block px-2">
               PORTAL CORE
             </span>
 
@@ -76,7 +76,7 @@ export default function ServiceFeeConfiguration() {
                     className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-all ${
                       isActive
                         ? 'bg-red-600 text-white shadow-lg'
-                        : 'text-black hover:bg-black/10'
+                        : 'text-white/70 hover:bg-white/5 hover:text-white'
                     }`}
                   >
                     <div className="flex items-center gap-3">
@@ -144,21 +144,21 @@ export default function ServiceFeeConfiguration() {
 
           {/* PAGE TITLE & SUBTITLE */}
           <div className="space-y-1">
-            <div className="flex items-center gap-3 text-[10px] font-mono font-bold text-black/70 uppercase tracking-widest">
+            <div className="flex items-center gap-3 text-[10px] font-mono font-bold text-white/70 uppercase tracking-widest">
               <span>MONETIZATION ARCHITECTURE</span>
               <span>•</span>
-              <span className="flex items-center gap-1 text-black">
+              <span className="flex items-center gap-1 text-white">
                 <FiLock className="text-xs" /> ZERO FRICTION ESCROW
               </span>
             </div>
             
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div>
-                <h1 className="text-3xl md:text-5xl font-black uppercase tracking-tight text-black font-sans leading-none">
+                <h1 className="text-3xl md:text-5xl font-black uppercase tracking-tight text-white font-sans leading-none">
                   How should the 2% service <br className="hidden md:inline" />
                   fee be handled?
                 </h1>
-                <p className="text-xs font-mono text-black/80 max-w-2xl mt-2 leading-relaxed">
+                <p className="text-xs font-mono text-white/80 max-w-2xl mt-2 leading-relaxed">
                   Stonovah charges a nominal 2.0% platform & cryptographic turnstile service fee on paid admissions. Choose how this fee is absorbed across your active ticket inventory.
                 </p>
               </div>
@@ -478,19 +478,19 @@ export default function ServiceFeeConfiguration() {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-black/20 font-mono text-xs">
             <button
               onClick={() => setCurrentStep(2)}
-              className="bg-black/10 hover:bg-black/20 text-black font-bold px-5 py-2.5 rounded-xl border border-black/20 flex items-center gap-2 transition"
+              className="bg-white/5 hover:bg-white/10 text-white font-bold px-5 py-2.5 rounded-xl border border-white/20 flex items-center gap-2 transition"
             >
               <FiArrowLeft /> Back to Ticket Types & Tiers
             </button>
 
             <div className="flex items-center gap-3">
-              <button className="bg-black/10 hover:bg-black/20 text-black font-bold px-4 py-2.5 rounded-xl border border-black/20 flex items-center gap-2 transition">
+              <button className="bg-white/5 hover:bg-white/10 text-white font-bold px-4 py-2.5 rounded-xl border border-white/20 flex items-center gap-2 transition">
                 <FiSave /> Save as Draft
               </button>
 
               <div className="text-right hidden md:block">
-                <span className="text-[9px] text-black/60 uppercase font-bold block">SELECTED SETTLEMENT</span>
-                <span className="text-xs text-black font-black uppercase block">
+                <span className="text-[9px] text-white/60 uppercase font-bold block">SELECTED SETTLEMENT</span>
+                <span className="text-xs text-white font-black uppercase block">
                   {feeOption === 'organizer' ? 'Organizer Absorbed (2.0%)' : 'Buyer Passed (2.0%)'}
                 </span>
               </div>

@@ -48,6 +48,12 @@ function Faqs({ can }) {
   const [dlg, setDlg] = useState(null);
   const rows = q.data ?? [];
   const act = async (fn, msg) => { try { await fn(); if (msg) toast.success(msg); q.reload(); } catch (e) { toast.error(apiErrorMessage(e)); } };
+  const patch = (id, visible) => q.setData((current = []) => current.map((r) => (r.id === id ? { ...r, visible } : r)));
+  const toggleVisible = async (r, visible) => {
+    patch(r.id, visible);
+    try { await A.updateFaq(r.id, { visible }); q.reload(); }
+    catch (e) { patch(r.id, r.visible); toast.error(apiErrorMessage(e)); }
+  };
   const move = (i, d) => { const ids = rows.map((r) => r.id); [ids[i], ids[i + d]] = [ids[i + d], ids[i]]; act(() => A.reorderFaqs(ids), 'Order saved'); };
   return (
     <div className="space-y-4">
@@ -60,7 +66,7 @@ function Faqs({ can }) {
           <b className="block text-base">{r.question}</b>
           <p className="line-clamp-3 text-xs leading-relaxed text-white/55">{r.answer}</p>
           <div className="flex flex-wrap items-center gap-2 border-t border-white/5 pt-3">
-            <Toggle on={r.visible} label="Visible" disabled={!can.write} onChange={(v) => act(() => A.updateFaq(r.id, { visible: v }))} />
+            <Toggle on={r.visible} label="Visible" disabled={!can.write} onChange={(v) => toggleVisible(r, v)} />
             <Btn variant="soft" className="px-3 py-1.5" disabled={!can.write} onClick={() => setDlg({ faq: r })}><FiEdit2 /> Edit</Btn>
             <Btn variant="soft" className="px-3 py-1.5" disabled={!can.write} onClick={() => setDlg({ rm: r })}><FiTrash2 /></Btn>
             <span className="ml-auto flex gap-1">

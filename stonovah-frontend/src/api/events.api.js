@@ -1,4 +1,4 @@
-import apiClient from './apiClient';
+import { api as apiClient } from './apiClient';
 
 export async function fetchPublicEvents(filters = {}) {
   const { data } = await apiClient.get('/events/public', { params: filters });

@@ -3,13 +3,14 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FiArrowLeft, FiDownload, FiSend, FiCopy, FiLock, FiUnlock, FiPlus, FiTrash2, FiEdit2, FiSave, FiCheckCircle, FiLink2 } from 'react-icons/fi';
 import { Card, Pill, Btn, Modal } from '../ui';
-import { FormField, inputCls } from '../ui2';
+import { FormField, inputCls, Select } from '../ui2';
 import { useLoad, ErrorLine, ConfirmModal } from '../adminBits';
 import { fmtDate, ago } from '../adminLive';
 import { apiErrorMessage } from '../../../api/apiClient';
 import { adminProductionApi as A } from '../../../api/adminProduction';
 import { useProdAccess } from './useProdAccess';
 import { ngn, mono, PROPOSAL_STATUS, STAGE_LABEL, REQ_STATUS, budgetText } from './prodAdmin';
+import { confirmDialog } from '../../../components/ConfirmDialog';
 
 const STAGES = ['DEVELOP', 'PREPARE', 'SHOOT', 'FINISH', 'RELEASE', 'CROSS'];
 const naira = (kobo) => (kobo == null ? '' : String(Number(kobo) / 100));
@@ -46,7 +47,7 @@ function ItemModal({ id, item, stage, onClose, onDone }) {
       <div className="space-y-4 p-6">
         <h2 className="pr-10 text-xl font-black">{item ? 'Edit line item' : 'Add line item'}</h2>
         <div className="grid gap-3 sm:grid-cols-2">
-          <FormField label="Phase" required><select value={f.stage} onChange={(e) => setF({ ...f, stage: e.target.value })} className={inputCls}>{STAGES.map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}</select></FormField>
+          <FormField label="Phase" required><Select value={f.stage} onChange={(v) => setF({ ...f, stage: v })} options={STAGES.map((s) => ({ value: s, label: STAGE_LABEL[s] }))} className="w-full" /></FormField>
           <FormField label="Value (₦)" required><input type="number" min="0" value={f.value} onChange={(e) => setF({ ...f, value: e.target.value })} className={inputCls} /></FormField>
         </div>
         <FormField label="Title" required><input value={f.title} maxLength={160} onChange={(e) => setF({ ...f, title: e.target.value })} className={inputCls} /></FormField>
@@ -74,7 +75,7 @@ function SentModal({ res, onClose }) {
   );
 }
 
-function Editor({ r, producers, onChange }) {
+function Editor({ r, producers, onChange, onPatch }) {
   const navigate = useNavigate();
   const { can } = useProdAccess();
   const [dlg, setDlg] = useState(null);
@@ -116,13 +117,17 @@ function Editor({ r, producers, onChange }) {
   const run = async (fn, ok) => { setBusy(true); try { const res = await fn(); if (ok) toast.success(ok); onChange(); return res; } catch (e) { toast.error(apiErrorMessage(e)); } finally { setBusy(false); } };
   const save = () => run(() => A.patchProposal(r.id, body()), 'Details saved');
   const send = async () => {
-    if (dirty && !window.confirm('You have unsaved changes that will not be in the sent proposal. Send anyway?')) return;
+    if (dirty && !(await confirmDialog({ title: 'Send this proposal?', message: 'You have unsaved changes that will not be in the sent proposal.', confirmLabel: 'Send anyway' }))) return;
     const res = await run(() => A.sendProposal(r.id));
     if (res) setSent(res);
   };
   const duplicate = async () => { const p = await run(() => A.duplicateProposal(r.id), 'New version created'); if (p) navigate(`/admin/production/proposals/${p.id}`); };
   const convert = async () => { const p = await run(() => A.convertProposal(r.id), 'Project mobilized'); if (p) navigate(`/admin/production/projects/${p.id}`); };
-  const toggleLock = (i) => run(() => A.updateProposalItem(r.id, i.id, { locked: !i.locked }));
+  const toggleLock = (i) => {
+    const locked = !i.locked;
+    onPatch((cur) => ({ ...cur, phases: cur.phases.map((ph) => ({ ...ph, items: ph.items.map((x) => (x.id === i.id ? { ...x, locked } : x)) })) }));
+    run(() => A.updateProposalItem(r.id, i.id, { locked })).then((res) => { if (res === undefined) onPatch(() => r); });
+  };
 
   const st = PROPOSAL_STATUS[r.status];
   const L = r.ledger;
@@ -195,7 +200,7 @@ function Editor({ r, producers, onChange }) {
                 <FormField label="Scope label"><input value={h.scopeLabel} maxLength={80} onChange={(e) => set('scopeLabel', e.target.value)} className={inputCls} /></FormField>
                 <FormField label="Proposal valid until" hint="Must be a future date to send."><input type="date" value={h.validUntil} onChange={(e) => set('validUntil', e.target.value)} className={inputCls} /></FormField>
                 <FormField label="Included revision rounds"><input type="number" min="0" max="10" value={h.revisionRounds} onChange={(e) => set('revisionRounds', e.target.value)} className={inputCls} /></FormField>
-                <FormField label="Supervising producer"><select value={h.producerId} onChange={(e) => set('producerId', e.target.value)} className={inputCls}><option value="">Unassigned</option>{producers.map((p) => <option key={p.id} value={p.id}>{p.email}</option>)}</select></FormField>
+                <FormField label="Supervising producer"><Select value={h.producerId} onChange={(v) => set('producerId', v)} options={[{ value: '', label: 'Unassigned' }, ...producers.map((p) => ({ value: p.id, label: p.email }))]} className="w-full" /></FormField>
               </div>
               <div className="grid gap-3 md:grid-cols-3">
                 <FormField label="Studio management & contingency (%)"><input type="number" min="0" max="50" step="0.5" value={h.contingencyPct} onChange={(e) => set('contingencyPct', e.target.value)} className={inputCls} /></FormField>
@@ -333,5 +338,5 @@ export default function ProdProposalDetail() {
   const r = d.data;
   if (!r) return d.error ? <Card className="p-10 text-center">{d.error} <Link to="/admin/production/proposals" className="text-[#FFBF00] underline">Back to proposals</Link></Card> : <p className="font-mono text-xs font-bold">LOADING…</p>;
   // Every change writes an audit entry, so its id re-initialises the form from fresh server data.
-  return <Editor key={`${r.id}:${r.activity[0]?.id}`} r={r} producers={prod.data ?? []} onChange={d.reload} />;
+  return <Editor key={`${r.id}:${r.activity[0]?.id}`} r={r} producers={prod.data ?? []} onChange={d.reload} onPatch={d.setData} />;
 }

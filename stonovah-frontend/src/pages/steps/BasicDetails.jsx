@@ -6,6 +6,7 @@ import {
 
 import React, { useRef, useState } from 'react';
 import { apiErrorMessage } from '../../api/apiClient';
+import { Select } from '../admin/ui2';
 
 export default function BasicDetails({ form, update, ctx }) {
   return (
@@ -42,22 +43,20 @@ export default function BasicDetails({ form, update, ctx }) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="text-[10px] text-neutral-400 block mb-1">Primary Category</label>
-              <select
+              <Select
                 value={form.category}
-                onChange={(e) => update('category', e.target.value)}
-                className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-[#FFBF00]"
-              >
-                <option>Orchestral / Live Concert</option>
-                <option>Festival / Outdoor</option>
-                <option>Private Showcase</option>
-              </select>
+                onChange={(value) => update('category', value)}
+                options={[
+                  { value: 'Orchestral / Live Concert', label: 'Orchestral / Live Concert' },
+                  { value: 'Festival / Outdoor', label: 'Festival / Outdoor' },
+                  { value: 'Private Showcase', label: 'Private Showcase' },
+                ]}
+              />
             </div>
 
             <div>
               <label className="text-[10px] text-neutral-400 block mb-1">Broadcasting Protocol</label>
-              <select disabled value="public" className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2.5 text-neutral-500 cursor-not-allowed">
-                <option value="public">Public Ticketed Experience</option>
-              </select>
+              <Select disabled value="public" onChange={() => {}} options={[{ value: 'public', label: 'Public Ticketed Experience' }]} />
               <span className="text-[9px] text-neutral-500 block mt-1">Private guestlist events are not available yet.</span>
             </div>
           </div>

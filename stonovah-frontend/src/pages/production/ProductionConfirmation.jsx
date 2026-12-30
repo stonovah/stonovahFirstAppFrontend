@@ -25,10 +25,10 @@ export default function ProductionConfirmation() {
 
   return (
     <div className="mx-auto max-w-5xl px-5 pb-24 pt-14">
-      <span className="inline-flex items-center gap-2 rounded border border-white/10 bg-white/[0.04] px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-white/70"><FiCheckCircle className="text-red-500" /> Transmission confirmed // Brief {c.reference}</span>
-      <h1 className="mt-6 text-4xl font-black uppercase leading-[1] tracking-tight sm:text-6xl">Your production brief <span className="text-[#e10613]">has been received</span></h1>
+      <span className="inline-flex items-center gap-2 rounded border border-white/10 bg-white/4 px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-white/70"><FiCheckCircle className="text-red-500" /> Transmission confirmed // Brief {c.reference}</span>
+      <h1 className="mt-6 text-4xl font-black uppercase leading-none tracking-tight sm:text-6xl">Your production brief <span className="text-[#e10613]">has been received</span></h1>
       <p className="mt-5 max-w-2xl text-base leading-relaxed text-white/65">Thank you, <b className="text-white">{first}</b>. Your project brief for <i>“{c.projectTitle}”</i> has been securely received. A producer from our team will review your scope, crew requirements and technical delivery needs.</p>
-      <p className="mt-4 flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-4 py-3 text-xs text-white/60"><FiMail className="shrink-0 text-red-500" /> A confirmation email is on its way to <b className="text-white/85">{c.contactEmail}</b>.</p>
+      <p className="mt-4 flex items-center gap-2 rounded-lg border border-white/10 bg-white/3 px-4 py-3 text-xs text-white/60"><FiMail className="shrink-0 text-red-500" /> A confirmation email is on its way to <b className="text-white/85">{c.contactEmail}</b>.</p>
 
       <section className="mt-14">
         <p className={`${mono} text-white/40`}>Execution roadmap</p>
@@ -36,7 +36,7 @@ export default function ProductionConfirmation() {
         <div className="mt-6 grid gap-4 md:grid-cols-3">
           {c.nextSteps.map((s, i) => (
             <Card key={s.key} className="p-6">
-              <div className="flex items-start justify-between"><p className={`text-5xl font-black ${i === 0 ? 'text-[#e10613]' : 'text-white/[0.14]'}`}>{String(i + 1).padStart(2, '0')}</p>{s.timing && <span className={`${mono} rounded bg-white/[0.06] px-2 py-1 text-white/60`}>{s.timing}</span>}</div>
+              <div className="flex items-start justify-between"><p className={`text-5xl font-black ${i === 0 ? 'text-[#e10613]' : 'text-white/[0.14]'}`}>{String(i + 1).padStart(2, '0')}</p>{s.timing && <span className={`${mono} rounded bg-white/6 px-2 py-1 text-white/60`}>{s.timing}</span>}</div>
               <h3 className="mt-4 text-lg font-bold">{s.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-white/55">{s.body}</p>
             </Card>
@@ -62,7 +62,7 @@ export default function ProductionConfirmation() {
         <div className="mt-6 grid gap-4 border-t border-white/10 pt-6 md:grid-cols-3">
           <div><p className={`${mono} text-white/35`}>Uploaded assets</p>{c.files.length ? c.files.map((x) => <p key={x.name} className="mt-2 truncate text-xs text-white/75">{x.name} <span className="text-white/40">{(x.sizeBytes / 1048576).toFixed(1)} MB</span></p>) : <p className="mt-2 text-xs text-white/40">No files attached</p>}</div>
           <div><p className={`${mono} text-white/35`}>Principal photography</p><p className="mt-2 text-sm font-semibold">{c.principalPhoto.territory || 'To be confirmed'}</p>{c.principalPhoto.targetStart && <p className="mt-1 text-xs text-white/55">Target start: {fmtDate(c.principalPhoto.targetStart)}</p>}</div>
-          <div><p className={`${mono} text-white/35`}>Requested services ({c.services.length})</p><div className="mt-2 flex flex-wrap gap-1.5">{c.services.map((s) => <span key={s.slug} className="rounded bg-white/[0.06] px-2 py-1 text-[11px]">{s.label}</span>)}</div></div>
+          <div><p className={`${mono} text-white/35`}>Requested services ({c.services.length})</p><div className="mt-2 flex flex-wrap gap-1.5">{c.services.map((s) => <span key={s.slug} className="rounded bg-white/6 px-2 py-1 text-[11px]">{s.label}</span>)}</div></div>
         </div>
       </Card>
 

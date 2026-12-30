@@ -119,7 +119,7 @@ function PairRows({ rows, onChange, disabled, a, b, pa, pb, max }) {
   );
 }
 
-function Editor({ s, all, reload }) {
+function Editor({ s, all, reload, setData }) {
   const { can } = useProdAccess();
   const [f, setF] = useState(() => toForm(s.editor));
   const [busy, setBusy] = useState(false);
@@ -137,6 +137,14 @@ function Editor({ s, all, reload }) {
   const input = (k, extra = {}) => <input value={f[k]} disabled={off} onChange={(e) => set(k, e.target.value)} className={inputCls} {...extra} />;
 
   const run = async (fn, ok) => { setBusy(true); try { await fn(); if (ok) toast.success(ok); reload(); } catch (e) { toast.error(apiErrorMessage(e)); } setBusy(false); };
+  const patch = (value) => setData((current) => ({ ...current, ...value }));
+  const setVisibility = async (key, value) => {
+    patch({ [key]: value });
+    setBusy(true);
+    try { await A.setServiceVisibility(s.id, { [key]: value }); reload(); }
+    catch (e) { patch({ [key]: s[key] }); toast.error(apiErrorMessage(e)); }
+    setBusy(false);
+  };
   const save = () => run(() => A.saveServiceDraft(s.id, cur.body), 'Draft saved');
   const publish = () => run(async () => { if (dirty) await A.saveServiceDraft(s.id, cur.body); await A.publishService(s.id); }, 'Published');
   const upload = async (file, kind) => {
@@ -270,7 +278,7 @@ function Editor({ s, all, reload }) {
             <span className={`${mono} text-white/45`}>Publishing & distribution</span>
             {[['Visible on website', 'visibleOnWebsite', 'Public service pages'], ['Package builder', 'inPackageBuilder', 'Available in the quote builder'], ['Feature on home', 'featuredOnHome', 'Prominent top-tier spot']].map(([l, k, sub]) => (
               <div key={k} className="flex items-center justify-between gap-3"><div><b className="block text-xs">{l}</b><span className="text-[10px] text-white/40">{sub}</span></div>
-                <Toggle on={s[k]} label={l} disabled={!can.write || s.status !== 'PUBLISHED' || busy} onChange={(v) => run(() => A.setServiceVisibility(s.id, { [k]: v }))} /></div>
+                <Toggle on={s[k]} label={l} disabled={!can.write || s.status !== 'PUBLISHED' || busy} onChange={(v) => setVisibility(k, v)} /></div>
             ))}
             {s.status !== 'PUBLISHED' && !archived && <p className="text-[10px] text-white/35">Publish this service to turn visibility on.</p>}
             <div className="space-y-2 border-t border-white/10 pt-3">
@@ -315,5 +323,5 @@ export default function ProdServiceDetail() {
   const d = useLoad(() => A.service(id), [id]);
   const all = useLoad(() => A.services());
   if (!d.data) return d.error ? <Card className="p-10 text-center">{d.error} <Link to="/admin/production/services" className="text-[#FFBF00] underline">Back to catalogue</Link></Card> : <p className="font-mono text-xs font-bold">LOADING…</p>;
-  return <><ErrorLine>{all.error}</ErrorLine><Editor key={id} s={d.data} all={all.data?.data ?? []} reload={d.reload} /></>;
+  return <><ErrorLine>{all.error}</ErrorLine><Editor key={id} s={d.data} all={all.data?.data ?? []} reload={d.reload} setData={d.setData} /></>;
 }

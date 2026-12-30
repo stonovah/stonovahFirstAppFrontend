@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { FiPlus, FiEdit2, FiTrash2, FiUpload, FiZap, FiArrowLeft, FiAlertTriangle } from 'react-icons/fi';
 import { Card, Pill, Btn, PageHeader, CountUp } from '../ui';
-import { Toggle, FormField, inputCls } from '../ui2';
+import { Toggle, FormField, inputCls, Select } from '../ui2';
 import { PassPreview } from '../../steps/TicketTemplate';
 import { adminApi } from '../../../api/admin';
 import { uploadsApi } from '../../../api/events';
@@ -48,7 +48,8 @@ function Editor({ initial, eventCount, onClose, onSaved }) {
   const [prompt, setPrompt] = useState('');
   const [dims, setDims] = useState(initial?.imageWidth ? { w: initial.imageWidth, h: initial.imageHeight } : null);
   const [sel, setSel] = useState('qr');
-  const [busy, setBusy] = useState('');
+  const [busyAction, setBusyAction] = useState('');
+  const busy = !!busyAction;
   const svgRef = useRef(null);
   const drag = useRef(null);
   const fileRef = useRef(null);
@@ -98,21 +99,21 @@ function Editor({ initial, eventCount, onClose, onSaved }) {
   const upload = async (file) => {
     if (!file) return;
     if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) return toast.error('Use a PNG, JPG or WebP image.');
-    setBusy('upload');
-    try { setUrl(await uploadsApi.image(file)); setAiPrompt(''); } catch (e) { toast.error(apiErrorMessage(e, 'Upload failed.')); } finally { setBusy(''); }
+    setBusyAction('upload');
+    try { setUrl(await uploadsApi.image(file)); setAiPrompt(''); } catch (e) { toast.error(apiErrorMessage(e, 'Upload failed.')); } finally { setBusyAction(''); }
   };
   const generate = async () => {
-    setBusy('ai');
-    try { const r = await adminApi.templates.generate(prompt.trim()); setUrl(r.previewUrl); setAiPrompt(r.prompt); } catch (e) { toast.error(apiErrorMessage(e)); } finally { setBusy(''); }
+    setBusyAction('ai');
+    try { const r = await adminApi.templates.generate(prompt.trim()); setUrl(r.previewUrl); setAiPrompt(r.prompt); } catch (e) { toast.error(apiErrorMessage(e)); } finally { setBusyAction(''); }
   };
   const save = async () => {
-    setBusy('save');
+    setBusyAction('save');
     const body = { name: name.trim(), category, backgroundUrl: url, layoutConfig: layout, ...(aiPrompt ? { aiPrompt } : {}) };
     try {
       if (initial?.id) await adminApi.templates.update(initial.id, body); else await adminApi.templates.create(body);
       toast.success(initial?.id ? 'Template saved' : 'Saved as unpublished. Publish it when you are ready.');
       onSaved();
-    } catch (e) { toast.error(apiErrorMessage(e)); setBusy(''); }
+    } catch (e) { toast.error(apiErrorMessage(e)); setBusyAction(''); }
   };
 
   const sw = Math.max(2, W * 0.003);
@@ -167,7 +168,7 @@ function Editor({ initial, eventCount, onClose, onSaved }) {
         <div className="xl:col-span-4 space-y-4">
           <Card className="p-5 space-y-4">
             <FormField label="Template name" required><input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} className={inputCls} /></FormField>
-            <FormField label="Category"><select value={category} onChange={(e) => setCategory(e.target.value)} className={inputCls}>{[...new Set([...CATS, category])].map((c) => <option key={c}>{c}</option>)}</select></FormField>
+            <FormField label="Category"><Select value={category} onChange={setCategory} options={[...new Set([...CATS, category])].map((c) => ({ value: c, label: c }))} className="w-full" /></FormField>
             {url && (
               <div className="flex flex-wrap gap-2">
                 <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ''; }} />
@@ -208,9 +209,12 @@ export default function TicketTemplates() {
     return <Editor initial={editing.id ? editing : null} eventCount={editing.eventCount || 0} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); list.reload(); }} />;
   }
 
+  const patch = (id, value) => list.setData((current = []) => current.map((x) => (x.id === id ? { ...x, isActive: value } : x)));
   const toggle = async (t) => {
-    try { await adminApi.templates.setActive(t.id, !t.isActive); toast.success(t.isActive ? 'Template unpublished' : 'Template published'); list.reload(); }
-    catch (e) { toast.error(apiErrorMessage(e)); }
+    const next = !t.isActive;
+    patch(t.id, next);
+    try { await adminApi.templates.setActive(t.id, next); toast.success(next ? 'Template published' : 'Template unpublished'); list.reload(); }
+    catch (e) { patch(t.id, t.isActive); toast.error(apiErrorMessage(e)); }
   };
 
   return (

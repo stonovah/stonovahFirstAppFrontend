@@ -61,6 +61,12 @@ export default function ProdServices() {
   const canReorder = can.write && !search && !stage && !state;
 
   const act = async (fn, msg) => { try { await fn(); if (msg) toast.success(msg); list.reload(); } catch (e) { toast.error(apiErrorMessage(e)); } };
+  const patch = (id, value) => list.setData((current) => ({ ...current, data: (current?.data ?? []).map((r) => (r.id === id ? { ...r, ...value } : r)) }));
+  const toggleVisibility = async (r, key, value) => {
+    patch(r.id, { [key]: value });
+    try { await A.setServiceVisibility(r.id, { [key]: value }); list.reload(); }
+    catch (e) { patch(r.id, { [key]: r[key] }); toast.error(apiErrorMessage(e)); }
+  };
   const move = (r, dir) => {
     const g = GROUPS.find((x) => x[2](r));
     const ids = rows.filter(g[2]).map((x) => x.id);
@@ -125,7 +131,7 @@ export default function ProdServices() {
                     {!archived && (
                       <div className="grid grid-cols-3 gap-2 border-t border-white/5 pt-3 text-[10px] text-white/55">
                         {[['Website', 'visibleOnWebsite'], ['Package builder', 'inPackageBuilder'], ['Home feature', 'featuredOnHome']].map(([l, k]) => (
-                          <label key={k} className="flex flex-col items-start gap-1.5"><span>{l}</span><Toggle on={r[k]} label={l} disabled={!can.write || !published} onChange={(v) => act(() => A.setServiceVisibility(r.id, { [k]: v }))} /></label>
+                          <label key={k} className="flex flex-col items-start gap-1.5"><span>{l}</span><Toggle on={r[k]} label={l} disabled={!can.write || !published} onChange={(v) => toggleVisibility(r, k, v)} /></label>
                         ))}
                       </div>
                     )}

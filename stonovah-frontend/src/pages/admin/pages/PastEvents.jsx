@@ -1,10 +1,11 @@
 // src/pages/admin/pages/PastEvents.jsx
 import React, { useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { FiSearch, FiPlus, FiSave, FiCheckCircle, FiArrowLeft, FiUpload, FiTrash2, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import { Card, Pill, Btn, PageHeader, CountUp } from '../ui';
-import { FormField, inputCls } from '../ui2';
+import { FormField, inputCls, Select } from '../ui2';
 import { adminApi } from '../../../api/admin';
 import { apiErrorMessage } from '../../../api/apiClient';
 import { useLoad, ErrorLine, ConfirmModal } from '../adminBits';
@@ -26,7 +27,8 @@ function Editor({ entry, onClose, onChanged }) {
     eventName: entry.eventName || '', client: entry.client || '', stonovahRole: entry.stonovahRole || '', serviceScope: entry.serviceScope || '',
     location: entry.location || '', attendance: entry.attendance || '', year: entry.year || YEAR, dateConcluded: entry.dateConcluded ? String(entry.dateConcluded).slice(0, 10) : '', testimonial: entry.testimonial || '',
   } : blank);
-  const [busy, setBusy] = useState('');
+  const [busyAction, setBusyAction] = useState('');
+  const busy = !!busyAction;
   const [rm, setRm] = useState(null);
   const [touched, setTouched] = useState(false);
   const fileRef = useRef(null);
@@ -52,7 +54,7 @@ function Editor({ entry, onClose, onChanged }) {
     onChanged();
     return saved;
   };
-  const wrap = (key, fn) => async () => { setBusy(key); try { await fn(); } catch (e) { toast.error(apiErrorMessage(e)); } finally { setBusy(''); } };
+  const wrap = (key, fn) => async () => { setBusyAction(key); try { await fn(); } catch (e) { toast.error(apiErrorMessage(e)); } finally { setBusyAction(''); } };
 
   const publish = wrap('publish', async () => {
     setTouched(true);
@@ -73,9 +75,9 @@ function Editor({ entry, onClose, onChanged }) {
     if (bad) return toast.error(`“${bad.name}” must be an image (PNG, JPG, WebP, GIF) or video (MP4, MOV, WebM).`);
     const big = list.find((x) => x.size > MAX_MB * 1024 * 1024);
     if (big) return toast.error(`“${big.name}” is larger than ${MAX_MB} MB.`);
-    setBusy('media');
+    setBusyAction('media');
     try { const r = await adminApi.pastEvents.addMedia(id, list); setMedia(r.mediaUrls || []); toast.success(`${list.length} file(s) added`); onChanged(); }
-    catch (e) { toast.error(apiErrorMessage(e)); } finally { setBusy(''); }
+    catch (e) { toast.error(apiErrorMessage(e)); } finally { setBusyAction(''); }
   };
   const move = async (i, d) => {
     const next = [...media];
@@ -103,7 +105,7 @@ function Editor({ entry, onClose, onChanged }) {
           <FormField label="Service scope"><input list="svc" value={f.serviceScope} maxLength={100} onChange={set('serviceScope')} className={inputCls} /><datalist id="svc">{SERVICES.map((s) => <option key={s} value={s} />)}</datalist></FormField>
           <FormField label="Location"><input value={f.location} maxLength={160} onChange={set('location')} className={inputCls} /></FormField>
           <FormField label="Attendance" hint="For example 4,200"><input value={f.attendance} maxLength={60} onChange={set('attendance')} className={inputCls} /></FormField>
-          <FormField label="Year"><select value={f.year} onChange={set('year')} className={inputCls}>{Array.from({ length: 12 }, (_, i) => YEAR + 1 - i).map((y) => <option key={y}>{y}</option>)}</select></FormField>
+          <FormField label="Year"><Select value={String(f.year)} onChange={(v) => setF((x) => ({ ...x, year: v }))} options={Array.from({ length: 12 }, (_, i) => YEAR + 1 - i).map((y) => ({ value: String(y), label: String(y) }))} className="w-full" /></FormField>
           <FormField label="Date concluded" error={show('date')}><input type="date" value={f.dateConcluded} onChange={set('dateConcluded')} className={inputCls} /></FormField>
         </div>
         <FormField label="Client testimonial" hint="Only publish quotes the client has approved."><textarea rows={3} maxLength={1000} value={f.testimonial} onChange={set('testimonial')} className={inputCls} /></FormField>
@@ -111,7 +113,7 @@ function Editor({ entry, onClose, onChanged }) {
         <div className="flex flex-wrap justify-end gap-2 pt-3 border-t border-neutral-800">
           <Btn variant="soft" disabled={!!busy} onClick={wrap('save', () => saveDraft(false))}><FiSave /> {busy === 'save' ? 'Saving…' : id ? 'Save Changes' : 'Save as Draft'}</Btn>
           {status === 'PUBLISHED'
-            ? <Btn variant="soft" disabled={!!busy} onClick={unpublish}>Move back to Draft</Btn>
+            ? <Btn variant="soft" disabled={!!busy} onClick={unpublish}>{busyAction === 'unpublish' ? 'Working.' : 'Move back to Draft'}</Btn>
             : <Btn disabled={!!busy} onClick={publish}><FiCheckCircle /> {busy === 'publish' ? 'Publishing…' : 'Save & Publish'}</Btn>}
         </div>
         {status === 'PUBLISHED' && <p className="text-[10px] text-neutral-400">Changes you save here are visible on the public portfolio straight away.</p>}
@@ -145,9 +147,11 @@ function Editor({ entry, onClose, onChanged }) {
 }
 
 export default function PastEvents() {
+  const location = useLocation();
+  const incoming = location.state?.pastEvent;
   const [tab, setTab] = useState('all');
   const [q, setQ] = useState('');
-  const [editing, setEditing] = useState(null); // null | 'new' | entry
+  const [editing, setEditing] = useState(incoming || null); // null | 'new' | entry
   const list = useLoad(() => adminApi.pastEvents.list());
   const all = list.data || [];
   const counts = { all: all.length, PUBLISHED: all.filter((p) => p.status === 'PUBLISHED').length, DRAFT: all.filter((p) => p.status === 'DRAFT').length };

@@ -39,13 +39,13 @@ export default function KycCompliance({
   return (
     <div className="space-y-6">
       <motion.div initial="hidden" animate="visible" variants={fadeUp} className="space-y-2">
-        <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-black/70">
+        <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-white/70">
           PROTOCOL STEP 02 OF 03 • SEC & NDPR SOVEREIGN STANDARDS
         </span>
         <h1 className="text-3xl md:text-5xl font-black tracking-tight font-sans">
           Organizer Verification & KYC Compliance
         </h1>
-        <p className="text-xs md:text-sm font-mono text-black/80 max-w-2xl leading-relaxed">
+        <p className="text-xs md:text-sm font-mono text-white/80 max-w-2xl leading-relaxed">
           To facilitate automated multi-currency ticket payouts, anti-fraud compliance, and high-capacity gate
           access on Stonovah, regulatory identity verification is mandatory under SEC/NDPR guidelines.
         </p>
@@ -112,7 +112,7 @@ export default function KycCompliance({
             disabled={missing.length > 0 || busy}
           />
           {missing.length > 0 && (
-            <p className="text-[10px] font-mono text-black/70 -mt-3">
+            <p className="text-[10px] font-mono text-white/70 -mt-3">
               Still needed: {missing.map((m) => m.label.toLowerCase()).join(', ')}.
             </p>
           )}

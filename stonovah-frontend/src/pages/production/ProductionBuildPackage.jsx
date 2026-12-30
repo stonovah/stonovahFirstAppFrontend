@@ -6,6 +6,7 @@ import * as P from '../../api/production';
 import { useProduction } from './ProductionContext';
 import { STAGE_NO, ngn, useProdData, usePageTitle } from './ProdLive';
 import { Breadcrumb, Btn, Card, ErrorBox, Loading } from './ProdUi';
+import { confirmDialog } from '../../components/ConfirmDialog';
 
 const mono = 'font-mono text-[10px] font-bold uppercase tracking-[0.18em]';
 
@@ -60,9 +61,13 @@ export default function ProductionBuildPackage() {
   const phone = options?.hotlinePhone;
 
   const run = async (fn) => { setBusy(true); await fn(); setBusy(false); };
-  const switchMode = (m) => {
+  const switchMode = async (m) => {
     if (m === mode) return;
-    if (items.length && !window.confirm(m === 'FULL' ? 'The Full Package replaces the individual services in your package. Continue?' : 'This removes the Full Package so you can pick individual services. Continue?')) return;
+    if (items.length && !(await confirmDialog({
+      title: m === 'FULL' ? 'Switch to the Full Package?' : 'Switch to individual services?',
+      message: m === 'FULL' ? 'The Full Package replaces the individual services in your package.' : 'This removes the Full Package so you can pick individual services.',
+      confirmLabel: 'Continue',
+    }))) return;
     run(() => updatePackage({ mode: m }));
   };
   const toggle = (s) => run(() => (has(s.id) ? removeService(s.id) : addService(s.id)));
@@ -196,7 +201,7 @@ export default function ProductionBuildPackage() {
               ))}
               {!items.length && <li className="text-xs text-white/40">Nothing selected yet.</li>}
             </ul>
-            {items.length > 0 && <button onClick={() => window.confirm('Clear your whole package?') && run(clearPackage)} className="mt-3 text-[10px] font-bold uppercase tracking-wider text-white/40 hover:text-white">Clear all</button>}
+            {items.length > 0 && <button onClick={async () => { if (!(await confirmDialog({ title: 'Clear your whole package?', message: 'All selected services and options are removed.', confirmLabel: 'Clear all' }))) return; run(clearPackage); }} className="mt-3 text-[10px] font-bold uppercase tracking-wider text-white/40 hover:text-white">Clear all</button>}
 
             <dl className="mt-5 space-y-2 border-t border-white/10 pt-4 text-xs">
               {est?.fromKobo ? <div className="flex justify-between gap-3"><dt className="text-white/45">Indicative from</dt><dd className="font-bold">{ngn(est.fromKobo, { full: true })}</dd></div> : null}
