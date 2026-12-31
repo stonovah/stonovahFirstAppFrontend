@@ -6,6 +6,7 @@ const data = (r) => r.data.data;
 export const publicApi = {
   events: () => api.get('/api/events/public').then(data),                                  // array of live events, tiers included
   event: (slug) => api.get(`/api/events/public/${encodeURIComponent(slug)}`).then(data),
+  ticket: (eventSlug, ticketSlug) => api.get(`/api/events/public/${encodeURIComponent(eventSlug)}/tiers/${encodeURIComponent(ticketSlug)}`).then(data),
   createOrder: (body) => api.post('/api/orders', body).then(data),
   startPayment: (orderId) => api.post(`/api/orders/${orderId}/checkout`).then(data),   // { authorizationUrl, reference } | { free: true, orderId }
   verifyOrder: (orderId) => api.post(`/api/orders/${orderId}/verify`).then(data),

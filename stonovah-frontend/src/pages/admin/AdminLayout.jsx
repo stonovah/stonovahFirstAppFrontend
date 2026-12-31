@@ -24,11 +24,12 @@ const groups = [
     ['FAQ & Content', '/admin/production/content'],
     ['Settings', '/admin/production/settings'],
   ] },
-  { key: 'events', label: 'Events', badge: '9 SUB', items: [
+  { key: 'events', label: 'Events', badge: '10 SUB', items: [
     ['Overview', '/admin/events/overview'], ['Pending Approvals', '/admin/events/pending', 'pending'],
     ['All Events', '/admin/events'], ['Organizers', '/admin/organizers'], ['Payouts', '/admin/payouts', 'payouts'],
     ['Orders & Refunds', '/admin/orders', 'refunds'], ['Ticket Templates', '/admin/ticket-templates'],
     ['Service Requests', '/admin/service-requests'], ['Past Events', '/admin/past-events'],
+    ['Feedback', '/admin/feedback'],
   ] },
     { key: 'publishing', label: 'Publishing', badge: '14 SUB', items: [
     ['Overview', '/admin/publishing/overview'],

@@ -7,6 +7,8 @@ import {
 import React, { useRef, useState } from 'react';
 import { apiErrorMessage } from '../../api/apiClient';
 import { Select } from '../admin/ui2';
+import SlugUrlField from '../../components/forms/SlugUrlField';
+import { eventSlugError, suggestedEventSlug } from './helpers';
 
 export default function BasicDetails({ form, update, ctx }) {
   return (
@@ -148,7 +150,28 @@ export default function BasicDetails({ form, update, ctx }) {
         </div>
       </div>
 
-      {/* CARD 2: POSTER UPLOADER */}
+      {/* CARD 2: CUSTOM EVENT URL */}
+      <div className="bg-black text-white p-6 rounded-2xl border border-black shadow-2xl space-y-4">
+        <div className="flex items-center justify-between border-b border-neutral-800 pb-3 font-mono">
+          <div className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 bg-red-600 rounded-xs" />
+            <h2 className="text-sm font-bold uppercase tracking-wider">Step 1b: Public Event URL</h2>
+          </div>
+          <span className="text-[9px] text-neutral-400">Editable any time</span>
+        </div>
+        <SlugUrlField
+          label="Event URL slug"
+          value={form.slug || ''}
+          onChange={(value) => update('slug', value)}
+          basePath="/events/"
+          previewSlug={suggestedEventSlug(form.eventName)}
+          suggestion={suggestedEventSlug(form.eventName)}
+          checkAvailability={ctx.checkEventSlug}
+          localError={eventSlugError(form)}
+        />
+      </div>
+
+      {/* CARD 3: POSTER UPLOADER */}
       <PosterCard posterUrl={form.posterUrl} upload={ctx.uploadPoster} />
     </div>
   );

@@ -1,6 +1,8 @@
 // src/components/tickets/TicketPicker.jsx
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { FiMinus, FiPlus } from 'react-icons/fi';
+import { ticketUrl } from '../../utils/slug';
 import { useFeeRate } from '../../pages/steps/helpers';
 import { naira, remaining } from '../../pages/public/publicLive';
 import { publicApi } from '../../api/public';
@@ -11,7 +13,7 @@ export const MAX_PER_TYPE = 20; // the checkout API accepts at most 20 of one ti
 const step = 'w-7 h-7 rounded bg-[#2A2A2A] text-white flex items-center justify-center hover:bg-[#E50914] transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[#2A2A2A]';
 const field = 'w-full bg-[#1A1A1A] border border-neutral-700 text-white px-3 py-2 rounded-lg text-xs focus:border-[#FFBF00] focus:outline-none';
 
-function Waitlist({ event, tier }) {
+export function Waitlist({ event, tier }) {
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ name: '', email: '' });
   const [state, setState] = useState('idle'); // idle | busy | done
@@ -61,7 +63,11 @@ export default function TicketPicker({ event, ended = false, onContinue }) {
           <div key={t.id} className="border-b border-neutral-800 pb-4 space-y-2">
             <div className={`flex justify-between items-start gap-3 ${left === 0 ? 'opacity-60' : ''}`}>
               <div className="min-w-0">
-                <span className="text-xs font-bold uppercase block">{t.name}</span>
+                {t.slug ? (
+                  <Link to={ticketUrl(event.slug, t.slug)} className="text-xs font-bold uppercase block hover:text-[#FFBF00] transition-colors">{t.name}</Link>
+                ) : (
+                  <span className="text-xs font-bold uppercase block">{t.name}</span>
+                )}
                 {t.description && <p className="text-[10px] text-neutral-400 mt-0.5">{t.description}</p>}
                 {left > 0 && left <= 10 && <span className="text-[9px] font-mono text-[#FFBF00] font-bold">ONLY {left} LEFT</span>}
               </div>

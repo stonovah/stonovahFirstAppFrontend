@@ -114,6 +114,7 @@ const EVENT_MENU = [
       { name: 'Events Home', to: '/events' },
       { name: 'Browse Events', to: '/events' },
       { name: 'Past Events & Portfolio', to: '/events/past' },
+      { name: 'Send Feedback', to: '/feedback' },
     ],
   },
   {

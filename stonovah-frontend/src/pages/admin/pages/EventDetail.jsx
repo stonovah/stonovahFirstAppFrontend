@@ -2,8 +2,10 @@
 import React, { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { FiArrowLeft, FiEyeOff, FiEye, FiDownload, FiSearch } from 'react-icons/fi';
+import { FiArrowLeft, FiEyeOff, FiEye, FiDownload, FiSearch, FiLink, FiCopy, FiCheck } from 'react-icons/fi';
 import { Card, Pill, Btn, Bar, CountUp } from '../ui';
+import PublicUrlManager from '../../../components/forms/PublicUrlManager';
+import { copyText, eventUrl, ticketUrl } from '../../../utils/slug';
 import { Pagination, Select } from '../ui2';
 import { adminApi } from '../../../api/admin';
 import { apiErrorMessage } from '../../../api/apiClient';
@@ -31,6 +33,8 @@ export default function EventDetail() {
   const [convertOpen, setConvertOpen] = useState(false);
   const [converting, setConverting] = useState(false);
   const convertingRef = useRef(false);
+  const [urlsOpen, setUrlsOpen] = useState(false);
+  const [copied, setCopied] = useState('');
   const navigate = useNavigate();
 
   const e = ev.data;
@@ -55,6 +59,16 @@ export default function EventDetail() {
   const doUnpublish = async (memo) => {
     try { await adminApi.events.unpublish(id, { reasonCategory: reason, internalMemo: memo }); toast.success('Event unpublished'); setUnpub(false); ev.reload(); st.reload(); }
     catch (err) { toast.error(apiErrorMessage(err)); }
+  };
+
+  const copy = async (text, key) => {
+    try {
+      if (await copyText(text)) {
+        setCopied(key);
+        toast.success('Link copied');
+        setTimeout(() => setCopied((c) => (c === key ? '' : c)), 1800);
+      } else toast.error('Could not copy link');
+    } catch { toast.error('Could not copy link'); }
   };
 
   const doConvert = async () => {
@@ -99,6 +113,12 @@ export default function EventDetail() {
               {converting ? 'Converting…' : 'Convert to Past Event'}
             </Btn>
           )}
+          <Btn variant="soft" onClick={() => setUrlsOpen(true)}><FiLink /> Manage Public URLs</Btn>
+          {e.status === 'LIVE' && e.slug && (
+            <Btn variant="outline" onClick={() => copy(`${window.location.origin}${eventUrl(e.slug)}`, 'event')}>
+              {copied === 'event' ? <FiCheck /> : <FiCopy />} {copied === 'event' ? 'Copied' : 'Copy event link'}
+            </Btn>
+          )}
           <Btn onClick={() => adminApi.events.exportAttendees(id).catch((err) => toast.error(apiErrorMessage(err)))}><FiDownload /> Export Attendees (CSV)</Btn>
           {!e.hostedByStonovah && <Link to={`/admin/organizers/${e.organizer.id}`}><Btn variant="soft">Open Organizer</Btn></Link>}
         </div>
@@ -117,9 +137,17 @@ export default function EventDetail() {
       <Card index={1} className="p-5 space-y-4">
         <div><h2 className="text-xl font-black font-sans">Ticket Types</h2><p className="text-[11px] text-neutral-400">Inventory and sales per ticket type. Price range: {priceRange(t)}.</p></div>
         <div className="overflow-x-auto"><table className="w-full text-xs min-w-[560px]">
-          <thead><tr className="text-[9px] text-neutral-500 text-left"><th className="py-2">TICKET TYPE</th><th>PRICE</th><th className="w-44">SOLD / QUANTITY</th><th className="text-right">SALES (FACE VALUE)</th></tr></thead>
-          <tbody>{e.tiers.map((x) => { const pct = x.quantity ? Math.round((x.quantitySold / x.quantity) * 100) : 0; return (
-            <tr key={x.id} className="border-t border-neutral-800"><td className="py-3 font-bold">{x.name}</td><td>{x.price ? moneyK(x.price) : 'Free'}</td><td className="pr-4"><span className="text-[10px]">{x.quantitySold.toLocaleString()} / {x.quantity.toLocaleString()} ({pct}%)</span><Bar percent={pct} /></td><td className="text-right">{moneyK(x.quantitySold * x.price)}</td></tr>); })}</tbody></table></div>
+          <thead><tr className="text-[9px] text-neutral-500 text-left"><th className="py-2">TICKET TYPE</th><th>PRICE</th><th className="w-44">SOLD / QUANTITY</th><th className="text-right">SALES (FACE VALUE)</th><th className="text-right">PUBLIC URL</th></tr></thead>
+          <tbody>{e.tiers.map((x) => { const pct = x.quantity ? Math.round((x.quantitySold / x.quantity) * 100) : 0; const path = ticketUrl(e.slug, x.slug); return (
+            <tr key={x.id} className="border-t border-neutral-800"><td className="py-3 font-bold">{x.name}</td><td>{x.price ? moneyK(x.price) : 'Free'}</td><td className="pr-4"><span className="text-[10px]">{x.quantitySold.toLocaleString()} / {x.quantity.toLocaleString()} ({pct}%)</span><Bar percent={pct} /></td><td className="text-right">{moneyK(x.quantitySold * x.price)}</td>
+              <td className="text-right">
+                {x.slug ? (
+                  <button type="button" onClick={() => copy(`${window.location.origin}${path}`, x.id)} title="Copy ticket URL" className="inline-flex items-center gap-1 font-mono text-[10px] text-[#FFBF00] hover:text-white cursor-pointer">
+                    {copied === x.id ? <FiCheck /> : <FiCopy />} {copied === x.id ? 'Copied' : 'Copy link'}
+                  </button>
+                ) : <span className="text-neutral-600">—</span>}
+              </td>
+            </tr>); })}</tbody></table></div>
       </Card>
 
       <Card index={2} className="p-5 space-y-4">
@@ -175,6 +203,7 @@ export default function EventDetail() {
         </ConfirmModal>
       )}
       {republish && <ApproveModal event={e} open onClose={() => setRepublish(false)} onDone={() => { ev.reload(); st.reload(); }} />}
+      <PublicUrlManager open={urlsOpen} eventId={id} onClose={() => setUrlsOpen(false)} onUpdated={ev.reload} />
     </>
   );
 }

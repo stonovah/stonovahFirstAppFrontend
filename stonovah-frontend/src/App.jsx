@@ -10,6 +10,8 @@ import CinematicMediaPage from './pages/EventMediaHandlingPage';
 import TicketingPage from './pages/EventTicketingPage';
 import EventLandingPageContent from './pages/EventLandingPage';
 import EventDetailPage from './pages/EventDetails';
+import TicketDetailPage from './pages/TicketDetailPage';
+import Feedback from './pages/Feedback';
 import RequestService from './pages/RequestService';
 import NRequestService from './pages/NRequestService';
 import OrganiserDashboard from './pages/OrganiserDashboard';
@@ -34,6 +36,7 @@ import OrganizerDetail from './pages/admin/pages/OrganizerDetail';
 import Payouts from './pages/admin/pages/Payouts';
 import TicketTemplates from './pages/admin/pages/TicketTemplates';
 import ServiceRequests from './pages/admin/pages/ServiceRequests';
+import AdminFeedback from './pages/admin/pages/AdminFeedback';
 import PastEvents from './pages/admin/pages/PastEvents';
 
 
@@ -385,12 +388,15 @@ export default function App() {
           path="/events/:id"
           element={<EventDetailPage />}
         /> */}
+        <Route path="/events/:slug/tickets/:ticketSlug" element={<TicketDetailPage />} />
         <Route path="/events/:slug" element={<EventDetailPage />} />
 
         <Route
           path="/request-service-event-coordination"
           element={<RequestService />}
         />
+
+        <Route path="/feedback" element={<Feedback />} />
 
         <Route
           path="/request-service"
@@ -578,6 +584,7 @@ export default function App() {
             <Route path="ticket-templates" element={<TicketTemplates />} />
             <Route path="service-requests" element={<ServiceRequests />} />
             <Route path="past-events" element={<PastEvents />} />
+            <Route path="feedback" element={<AdminFeedback />} />
             <Route path="orders" element={<Orders />} />
             <Route path="settings" element={<Settings />} />
 
