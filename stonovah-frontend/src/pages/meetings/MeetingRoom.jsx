@@ -9,6 +9,7 @@ import { confirmDialog } from '../../components/ConfirmDialog';
 import { Spinner } from '../talent/publicKit';
 import { asArray } from '../academy/academyBits';
 import { DEFAULT_ICE_SERVERS, buildIceConfig, iceRefreshDelayMs } from '../../utils/meetingIce';
+import { audioLevelFromRms, audioStatsReport, isScreenStream, maxInboundAudioLevel, peerAudioReport, resolveOfferCollision, streamAudioReport, updateSpeakingState } from '../../utils/meetingAudio';
 
 const ICE = buildIceConfig(DEFAULT_ICE_SERVERS);
 
@@ -57,17 +58,61 @@ function computeTileSize(count, width, height, gap) {
   return { width: Math.floor(best.width), height: Math.floor(best.height) };
 }
 
-function VideoTile({ stream, label, role, muted, videoOff, isSelf, handRaised, size }) {
+function RemoteAudio({ stream, unlockTick, onPlaybackState }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    let active = true;
+    const attempt = () => {
+      if (!el.srcObject) return;
+      const result = el.play();
+      if (result && typeof result.then === 'function') {
+        result
+          .then(() => { if (active) onPlaybackState(false); })
+          .catch((err) => { if (active && err?.name !== 'AbortError') onPlaybackState(true); });
+      }
+    };
+    el.srcObject = stream || null;
+    el.addEventListener('loadedmetadata', attempt);
+    el.addEventListener('canplay', attempt);
+    attempt();
+    return () => {
+      active = false;
+      el.removeEventListener('loadedmetadata', attempt);
+      el.removeEventListener('canplay', attempt);
+      el.srcObject = null;
+    };
+  }, [stream, unlockTick, onPlaybackState]);
+  return <audio ref={ref} autoPlay playsInline />;
+}
+
+function SoundWaves({ active, level, tick }) {
+  const factors = [0.45, 0.85, 1, 0.7, 0.4];
+  const amplitude = Math.min(10, 6 + level * 40);
+  return (
+    <span className="inline-flex h-4 items-end gap-[2px]" aria-hidden="true">
+      {factors.map((factor, index) => {
+        const height = active
+          ? Math.max(4, Math.round(3 + amplitude * factor * (0.5 + 0.5 * Math.abs(Math.sin(tick * 0.65 + index * 0.9)))))
+          : 3;
+        return <span key={index} className={`w-[2px] rounded-full transition-[height,background-color] duration-100 ${active ? 'bg-emerald-300' : 'bg-white/30'}`} style={{ height: `${height}px` }} />;
+      })}
+    </span>
+  );
+}
+
+function VideoTile({ stream, label, role, muted, videoOff, isSelf, handRaised, speaking, level, waveTick, size }) {
   const ref = useRef(null);
   useEffect(() => {
     if (ref.current) ref.current.srcObject = stream || null;
   }, [stream]);
   return (
     <div
-      className={`relative overflow-hidden rounded-2xl bg-[#202124] ring-1 ring-white/10 ${size ? '' : 'aspect-video w-full'}`}
+      className={`relative overflow-hidden rounded-2xl bg-[#202124] ${speaking ? 'ring-2 ring-emerald-400' : 'ring-1 ring-white/10'} ${size ? '' : 'aspect-video w-full'}`}
       style={size ? { width: size.width, height: size.height } : undefined}
     >
-      <video ref={ref} autoPlay playsInline muted={isSelf} className="h-full w-full object-cover" />
+      <video ref={ref} autoPlay playsInline muted className="h-full w-full object-cover" />
       {videoOff && (
         <div className="absolute inset-0 grid place-items-center bg-[#202124]">
           <div className="grid h-[26%] max-h-24 min-h-10 w-[26%] min-w-10 max-w-24 place-items-center rounded-full bg-[#3c4043] text-xl font-semibold text-white">
@@ -81,7 +126,10 @@ function VideoTile({ stream, label, role, muted, videoOff, isSelf, handRaised, s
         </div>
       )}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-black/70 via-black/20 to-transparent px-2.5 py-2">
-        <span className="truncate text-xs font-semibold text-white drop-shadow">{label}{isSelf ? ' (You)' : ''}</span>
+        <span className="flex min-w-0 items-center gap-1.5 truncate text-xs font-semibold text-white drop-shadow">
+          <SoundWaves active={speaking} level={level} tick={waveTick} />
+          <span className="truncate">{label}{isSelf ? ' (You)' : ''}</span>
+        </span>
         <div className="flex items-center gap-1.5">
           {role && role !== 'ATTENDEE' && <span className="rounded bg-white/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider">{role === 'CO_HOST' ? 'Co-host' : 'Host'}</span>}
           <span className={`grid h-5 w-5 place-items-center rounded-full ${muted ? 'bg-red-500 text-white' : 'bg-white/15 text-white'}`}>
@@ -93,12 +141,12 @@ function VideoTile({ stream, label, role, muted, videoOff, isSelf, handRaised, s
   );
 }
 
-function ScreenShareStage({ stream, presenterName, isSelf }) {
+function ScreenShareStage({ stream, presenterName }) {
   const ref = useRef(null);
   useEffect(() => { if (ref.current) ref.current.srcObject = stream || null; }, [stream]);
   return (
     <div className="relative flex min-h-0 flex-1 overflow-hidden rounded-2xl bg-black ring-1 ring-white/10">
-      <video ref={ref} autoPlay playsInline muted={isSelf} className="h-full w-full object-contain bg-black" />
+      <video ref={ref} autoPlay playsInline muted className="h-full w-full object-contain bg-black" />
       {!stream && <div className="absolute inset-0 grid place-items-center text-sm text-white/50">Connecting to shared screen...</div>}
       <div className="pointer-events-none absolute left-3 top-3 inline-flex max-w-[calc(100%-1.5rem)] items-center gap-2 rounded-full bg-black/70 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-white ring-1 ring-white/10">
         <FiMonitor className="shrink-0 text-[#e10613]" /> <span className="truncate">{presenterName} is presenting</span>
@@ -120,6 +168,12 @@ export default function MeetingRoom() {
   const [title, setTitle] = useState('Meeting');
   const [participants, setParticipants] = useState({});
   const [streams, setStreams] = useState({});
+  const [audioStreams, setAudioStreams] = useState({});
+  const [screenAudioStreams, setScreenAudioStreams] = useState({});
+  const [audioBlocked, setAudioBlocked] = useState(false);
+  const [audioUnlockTick, setAudioUnlockTick] = useState(0);
+  const [activity, setActivity] = useState({});
+  const [waveTick, setWaveTick] = useState(0);
   const [messages, setMessages] = useState([]);
   const [chatOpen, setChatOpen] = useState(false);
   const [draft, setDraft] = useState('');
@@ -148,10 +202,156 @@ export default function MeetingRoom() {
   const stageRef = useRef(null);
   const screenShareRef = useRef(null);
   const iceConfigRef = useRef(ICE);
-  const renegotiationRef = useRef(new Map());
+  const signalingQueuesRef = useRef(new Map());
+  const pendingIceRef = useRef(new Map());
+  const screenStreamIdsRef = useRef(new Map());
+  const screenTrackIdsRef = useRef(new Map());
+  const diagnosticsRef = useRef({ micPermission: 'unknown', captureError: null });
+  const activityRef = useRef(new Map());
+  const audioMeterRef = useRef(null);
+  const selfIdRef = useRef(null);
   const stage = useElementSize(stageRef);
 
   useEffect(() => { screenShareRef.current = screenShare; }, [screenShare]);
+  useEffect(() => { selfIdRef.current = selfId; }, [selfId]);
+
+  const commitActivity = useCallback((key, state) => {
+    const previous = activityRef.current.get(key) || { speaking: false, level: 0, lastActiveAt: 0 };
+    activityRef.current.set(key, state);
+    if (previous.speaking !== state.speaking || Math.abs(previous.level - state.level) >= 0.015) {
+      setActivity((map) => ({
+        ...map,
+        [key]: { speaking: state.speaking, level: state.level },
+      }));
+    }
+  }, []);
+
+  useEffect(() => {
+    const unlock = () => {
+      audioMeterRef.current?.resume?.().catch(() => {});
+      for (const el of document.querySelectorAll('audio')) {
+        const result = el.play?.();
+        if (result && typeof result.then === 'function') {
+          result.catch((err) => { if (err?.name !== 'AbortError') setAudioBlocked(true); });
+        }
+      }
+      setAudioUnlockTick((tick) => tick + 1);
+    };
+    document.addEventListener('pointerdown', unlock, true);
+    document.addEventListener('keydown', unlock, true);
+    return () => {
+      document.removeEventListener('pointerdown', unlock, true);
+      document.removeEventListener('keydown', unlock, true);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) return undefined;
+    let live = true;
+    const update = async () => {
+      const peerEntries = await Promise.all([...pcsRef.current.entries()].map(async ([userId, pc]) => {
+        const report = peerAudioReport(pc);
+        if (report && typeof pc.getStats === 'function') {
+          try {
+            const rawStats = await pc.getStats();
+            report.audioStats = audioStatsReport(rawStats);
+            report.inboundAudio = [...rawStats.values()].filter((entry) => entry.type === 'inbound-rtp' && entry.kind === 'audio').map((entry) => ({ trackId: entry.trackId, receiverId: entry.receiverId, audioLevel: entry.audioLevel, bytesReceived: entry.bytesReceived }));
+          } catch { /* ignore */ }
+        }
+        return [userId, report];
+      }));
+      if (!live) return;
+      window.__STONOVAH_MEETING_AUDIO__ = {
+        micPermission: diagnosticsRef.current.micPermission,
+        captureError: diagnosticsRef.current.captureError,
+        localAudio: streamAudioReport(localRef.current),
+        peers: Object.fromEntries(peerEntries),
+        remoteAudio: Object.fromEntries(Object.entries(audioStreams).map(([userId, stream]) => [userId, streamAudioReport(stream)])),
+        screenAudio: Object.fromEntries(Object.entries(screenAudioStreams).map(([userId, stream]) => [userId, streamAudioReport(stream)])),
+        audioBlocked,
+        audioElements: [...document.querySelectorAll('audio')].map((el) => ({
+          paused: el.paused,
+          muted: el.muted,
+          readyState: el.readyState,
+          hasSrcObject: Boolean(el.srcObject),
+        })),
+        activity: Object.fromEntries(activityRef.current.entries()),
+      };
+    };
+    update();
+    const timer = setInterval(update, 1000);
+    return () => { live = false; clearInterval(timer); };
+  }, [audioStreams, screenAudioStreams, audioBlocked]);
+
+  useEffect(() => {
+    const tracks = localStream?.getAudioTracks?.() || [];
+    if (!tracks.length) {
+      commitActivity('self', { speaking: false, level: 0, lastActiveAt: 0 });
+      return undefined;
+    }
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return undefined;
+    const ctx = new AudioCtx();
+    const source = ctx.createMediaStreamSource(new MediaStream(tracks));
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 512;
+    source.connect(analyser);
+    ctx.resume().catch(() => {});
+    audioMeterRef.current = ctx;
+    const buffer = new Uint8Array(analyser.fftSize);
+    const timer = setInterval(() => {
+      if (!micOn) {
+        commitActivity('self', { speaking: false, level: 0, lastActiveAt: 0 });
+        return;
+      }
+      analyser.getByteTimeDomainData(buffer);
+      const level = audioLevelFromRms(buffer);
+      const state = updateSpeakingState(activityRef.current.get('self'), level);
+      if (state.speaking) setWaveTick((tick) => tick + 1);
+      commitActivity('self', state);
+    }, 120);
+    return () => {
+      clearInterval(timer);
+      audioMeterRef.current = null;
+      try { source.disconnect(); } catch { /* ignore */ }
+      try { analyser.disconnect(); } catch { /* ignore */ }
+      ctx.close().catch(() => {});
+    };
+  }, [localStream, micOn, commitActivity]);
+
+  useEffect(() => {
+    if (status !== 'live') return undefined;
+    let live = true;
+    const timer = setInterval(async () => {
+      let anySpeaking = false;
+      for (const [userId, pc] of [...pcsRef.current.entries()]) {
+        const trackIds = (audioStreams[userId]?.getAudioTracks?.() || []).map((track) => track.id);
+        let level = 0;
+        if (trackIds.length && typeof pc.getStats === 'function') {
+          try {
+            level = maxInboundAudioLevel(audioStatsReport(await pc.getStats(), { trackIds }));
+          } catch { /* ignore */ }
+        }
+        if (!live) return;
+        const muted = Boolean(participants[userId]?.muted);
+        const state = muted
+          ? { speaking: false, level: 0, lastActiveAt: 0 }
+          : updateSpeakingState(activityRef.current.get(userId), level);
+        if (state.speaking) anySpeaking = true;
+        commitActivity(userId, state);
+      }
+      for (const key of [...activityRef.current.keys()]) {
+        if (key === 'self' || pcsRef.current.has(key)) continue;
+        activityRef.current.delete(key);
+        setActivity((map) => {
+          if (!(key in map)) return map;
+          const next = { ...map }; delete next[key]; return next;
+        });
+      }
+      if (anySpeaking) setWaveTick((tick) => tick + 1);
+    }, 250);
+    return () => { live = false; clearInterval(timer); };
+  }, [status, audioStreams, participants, commitActivity]);
 
   const tiles = useMemo(() => {
     const rank = { HOST: 0, CO_HOST: 1, ATTENDEE: 2 };
@@ -164,6 +364,9 @@ export default function MeetingRoom() {
       videoOff: !camOn,
       isSelf: true,
       handRaised,
+      speaking: micOn && Boolean(activity.self?.speaking),
+      level: micOn ? (activity.self?.level || 0) : 0,
+      waveTick,
     };
     const others = Object.values(participants)
       .filter((p) => p.userId !== selfId)
@@ -177,9 +380,12 @@ export default function MeetingRoom() {
         videoOff: p.video === false,
         isSelf: false,
         handRaised: Boolean(p.handRaised),
+        speaking: !p.muted && Boolean(activity[p.userId]?.speaking),
+        level: p.muted ? 0 : (activity[p.userId]?.level || 0),
+        waveTick,
       }));
     return [selfTile, ...others];
-  }, [localStream, self, micOn, camOn, handRaised, participants, selfId, streams]);
+  }, [localStream, self, micOn, camOn, handRaised, participants, selfId, streams, activity, waveTick]);
 
   const tileGap = stage.width > 0 && stage.width < 640 ? 6 : 10;
   const tileSize = computeTileSize(tiles.length, Math.max(stage.width, 0), Math.max(stage.height, 0), tileGap);
@@ -194,17 +400,22 @@ export default function MeetingRoom() {
   const remoteScreenStream = screenShare?.userId ? remoteScreenStreams[screenShare.userId] : null;
   const presenterName = screenShare?.userId === selfId ? 'You' : (screenShare?.displayName || participants[screenShare?.userId]?.displayName || 'A participant');
 
+  const enqueueSignaling = useCallback((userId, task) => {
+    const previous = signalingQueuesRef.current.get(userId) || Promise.resolve();
+    const next = previous.then(task).catch(() => {});
+    signalingQueuesRef.current.set(userId, next);
+    return next;
+  }, []);
+
   const renegotiatePeer = useCallback((userId, pc = pcsRef.current.get(userId)) => {
-    if (!pc || pc.signalingState !== 'stable') return;
-    const previous = renegotiationRef.current.get(userId) || Promise.resolve();
-    const next = previous.then(async () => {
-      if (pcsRef.current.get(userId) !== pc || pc.signalingState !== 'stable') return;
+    if (!pc) return;
+    enqueueSignaling(userId, async () => {
+      if (pcsRef.current.get(userId) !== pc || pc.signalingState !== 'stable' || pc.connectionState === 'closed') return;
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
       send({ type: 'signal', targetUserId: userId, payload: { sdp: pc.localDescription } });
-    }).catch(() => {});
-    renegotiationRef.current.set(userId, next);
-  }, [send]);
+    });
+  }, [enqueueSignaling, send]);
 
   const stopLocalScreenShare = useCallback((notify = true, reason) => {
     const currentStream = screenStreamRef.current;
@@ -240,8 +451,26 @@ export default function MeetingRoom() {
     let local = null;
     let selfUserId = null;
     let iceRefreshTimer = null;
-    const renegotiationQueues = renegotiationRef.current;
     const cameraStreamIds = new Map();
+    const signalingQueues = signalingQueuesRef.current;
+    const pendingIce = pendingIceRef.current;
+    const screenStreamIds = screenStreamIdsRef.current;
+    const screenTrackIds = screenTrackIdsRef.current;
+    const activityMap = activityRef.current;
+
+    const clearPeerMedia = (userId) => {
+      cameraStreamIds.delete(userId);
+      signalingQueues.delete(userId);
+      pendingIce.delete(userId);
+      screenStreamIds.delete(userId);
+      screenTrackIds.delete(userId);
+      activityMap.delete(userId);
+      setActivity((map) => { if (!(userId in map)) return map; const next = { ...map }; delete next[userId]; return next; });
+      setStreams((state) => { const next = { ...state }; delete next[userId]; return next; });
+      setAudioStreams((state) => { const next = { ...state }; delete next[userId]; return next; });
+      setRemoteScreenStreams((state) => { const next = { ...state }; delete next[userId]; return next; });
+      setScreenAudioStreams((state) => { const next = { ...state }; delete next[userId]; return next; });
+    };
 
     const applyIceServers = (iceServers, expiresAt) => {
       iceConfigRef.current = buildIceConfig(iceServers);
@@ -264,11 +493,42 @@ export default function MeetingRoom() {
       const stream = event.streams?.[0] || new MediaStream([event.track]);
       const share = screenShareRef.current;
       const knownCameraId = cameraStreamIds.get(fromUserId);
-      const looksLikeScreen = Boolean(share && share.userId === fromUserId && (share.streamId === stream.id || (event.track.kind === 'video' && knownCameraId && knownCameraId !== stream.id)));
-      if (looksLikeScreen) {
-        setRemoteScreenStreams((state) => ({ ...state, [fromUserId]: stream }));
+      const knownScreenIds = screenStreamIds.get(fromUserId) || new Set();
+      const knownScreenTracks = screenTrackIds.get(fromUserId) || new Set();
+      const videoTrackIds = typeof stream.getVideoTracks === 'function' ? stream.getVideoTracks().map((track) => track.id) : [];
+      const screen = isScreenStream({
+        streamId: stream.id,
+        videoTrackIds,
+        shareUserId: share?.userId,
+        fromUserId,
+        shareStreamId: share?.streamId,
+        knownCameraStreamId: knownCameraId,
+        knownScreenStreamIds: [...knownScreenIds],
+        knownScreenTrackIds: [...knownScreenTracks],
+      });
+      if (screen) {
+        knownScreenIds.add(stream.id);
+        videoTrackIds.forEach((id) => knownScreenTracks.add(id));
+        screenStreamIds.set(fromUserId, knownScreenIds);
+        screenTrackIds.set(fromUserId, knownScreenTracks);
+        if (event.track.kind === 'video') {
+          setRemoteScreenStreams((state) => ({ ...state, [fromUserId]: stream }));
+        }
+        if (event.track.kind === 'video' || event.track.kind === 'audio') {
+          setScreenAudioStreams((state) => ({ ...state, [fromUserId]: stream }));
+          setAudioStreams((state) => {
+            if (state[fromUserId] && state[fromUserId].id !== stream.id) return state;
+            const next = { ...state }; delete next[fromUserId]; return next;
+          });
+        }
         event.track.onended = () => {
+          knownScreenIds.delete(stream.id);
           setRemoteScreenStreams((state) => {
+            const current = state[fromUserId];
+            if (!current || current.id !== stream.id) return state;
+            const next = { ...state }; delete next[fromUserId]; return next;
+          });
+          setScreenAudioStreams((state) => {
             const current = state[fromUserId];
             if (!current || current.id !== stream.id) return state;
             const next = { ...state }; delete next[fromUserId]; return next;
@@ -276,9 +536,11 @@ export default function MeetingRoom() {
         };
         return;
       }
-      if (event.track.kind === 'video' || event.track.kind === 'audio') {
-        if (event.track.kind === 'video' && !knownCameraId) cameraStreamIds.set(fromUserId, stream.id);
+      if (event.track.kind === 'video') {
+        if (!knownCameraId) cameraStreamIds.set(fromUserId, stream.id);
         setStreams((state) => ({ ...state, [fromUserId]: stream }));
+      } else if (event.track.kind === 'audio') {
+        setAudioStreams((state) => ({ ...state, [fromUserId]: stream }));
       }
     };
 
@@ -303,43 +565,61 @@ export default function MeetingRoom() {
       pc.onconnectionstatechange = () => {
         if (['failed', 'closed'].includes(pc.connectionState)) {
           pcs.delete(userId);
-          cameraStreamIds.delete(userId);
-          setStreams((state) => { const next = { ...state }; delete next[userId]; return next; });
-          setRemoteScreenStreams((state) => { const next = { ...state }; delete next[userId]; return next; });
+          clearPeerMedia(userId);
         }
       };
       return pc;
+    };
+
+    const flushPendingIce = async (userId, pc) => {
+      const queued = pendingIce.get(userId) || [];
+      pendingIce.delete(userId);
+      await Promise.all(queued.map((candidate) => pc.addIceCandidate(candidate).catch(() => {})));
     };
 
     const offerTo = (userId) => {
       renegotiatePeer(userId, createPeer(userId));
     };
 
-    const handleSignal = async ({ fromUserId, payload }) => {
+    const handleSignal = ({ fromUserId, payload }) => {
       if (!fromUserId || !payload) return;
-      try {
+      enqueueSignaling(fromUserId, async () => {
         const pc = createPeer(fromUserId);
         if (payload.sdp) {
-          await pc.setRemoteDescription(payload.sdp);
-          if (payload.sdp.type === 'offer') {
+          const description = payload.sdp;
+          if (description.type === 'offer') {
+            const polite = String(selfUserId || selfIdRef.current || '') < String(fromUserId);
+            const decision = resolveOfferCollision({ polite, signalingState: pc.signalingState });
+            if (decision === 'ignore') return;
+            if (decision === 'rollback') {
+              try { await pc.setLocalDescription({ type: 'rollback' }); } catch { return; }
+            }
+            await pc.setRemoteDescription(description);
+            await flushPendingIce(fromUserId, pc);
             const answer = await pc.createAnswer();
             await pc.setLocalDescription(answer);
             send({ type: 'signal', targetUserId: fromUserId, payload: { sdp: pc.localDescription } });
+          } else if (description.type === 'answer') {
+            if (pc.signalingState !== 'have-local-offer') return;
+            await pc.setRemoteDescription(description);
+            await flushPendingIce(fromUserId, pc);
           }
         } else if (payload.candidate) {
-          await pc.addIceCandidate(payload.candidate);
+          if (!pc.remoteDescription) {
+            const queued = pendingIce.get(fromUserId) || [];
+            queued.push(payload.candidate);
+            pendingIce.set(fromUserId, queued);
+            return;
+          }
+          try { await pc.addIceCandidate(payload.candidate); } catch { /* ignore */ }
         }
-      } catch {
-        // ignore transient WebRTC errors
-      }
+      });
     };
 
     const dropPeer = (userId) => {
       const pc = pcs.get(userId);
       if (pc) { pc.onicecandidate = null; pc.ontrack = null; pc.close(); pcs.delete(userId); }
-      cameraStreamIds.delete(userId);
-      setStreams((state) => { const next = { ...state }; delete next[userId]; return next; });
-      setRemoteScreenStreams((state) => { const next = { ...state }; delete next[userId]; return next; });
+      clearPeerMedia(userId);
     };
 
     const handleMessage = (raw) => {
@@ -452,24 +732,22 @@ export default function MeetingRoom() {
           if (!share?.userId) break;
           setScreenShare(share);
           screenShareRef.current = share;
-          if (share.userId === selfUserId) break;
-          setStreams((state) => {
-            const current = state[share.userId];
-            if (current && current.id === share.streamId) {
-              if (cameraStreamIds.get(share.userId) === share.streamId) cameraStreamIds.delete(share.userId);
-              const next = { ...state }; delete next[share.userId];
-              setRemoteScreenStreams((rm) => ({ ...rm, [share.userId]: current }));
-              return next;
-            }
-            return state;
-          });
+          if (share.userId !== selfUserId) {
+            screenStreamIds.set(share.userId, new Set());
+            screenTrackIds.set(share.userId, new Set());
+          }
           break;
         }
         case 'screen-share-stopped': {
           const stoppedUserId = data.userId || screenShareRef.current?.userId;
           setScreenShare((current) => (!current || current.userId === stoppedUserId ? null : current));
           if (screenShareRef.current && (!stoppedUserId || screenShareRef.current.userId === stoppedUserId)) screenShareRef.current = null;
-          if (stoppedUserId) setRemoteScreenStreams((state) => { const next = { ...state }; delete next[stoppedUserId]; return next; });
+          if (stoppedUserId) {
+            setRemoteScreenStreams((state) => { const next = { ...state }; delete next[stoppedUserId]; return next; });
+            setScreenAudioStreams((state) => { const next = { ...state }; delete next[stoppedUserId]; return next; });
+            screenStreamIds.delete(stoppedUserId);
+            screenTrackIds.delete(stoppedUserId);
+          }
           break;
         }
         case 'mute-all':
@@ -524,14 +802,21 @@ export default function MeetingRoom() {
         return;
       }
 
+      if (import.meta.env.DEV && navigator.permissions?.query) {
+        navigator.permissions.query({ name: 'microphone' })
+          .then((result) => { diagnosticsRef.current.micPermission = result.state; })
+          .catch(() => { diagnosticsRef.current.micPermission = 'unavailable'; });
+      }
       try {
         local = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 } }, audio: true });
-      } catch {
+      } catch (err) {
+        diagnosticsRef.current.captureError = err?.name || 'UnknownError';
         try {
           local = await navigator.mediaDevices.getUserMedia({ audio: true });
           camRef.current = false;
           setCamOn(false);
-        } catch {
+        } catch (audioErr) {
+          diagnosticsRef.current.captureError = audioErr?.name || err?.name || 'UnknownError';
           local = null;
           micRef.current = false;
           camRef.current = false;
@@ -545,6 +830,18 @@ export default function MeetingRoom() {
       }
       localRef.current = local;
       setLocalStream(local);
+      if (import.meta.env.DEV) {
+        console.info('[meeting-audio] local capture', {
+          permission: diagnosticsRef.current.micPermission,
+          captureError: diagnosticsRef.current.captureError,
+          audioTracks: streamAudioReport(local),
+        });
+        (local?.getAudioTracks() || []).forEach((track) => {
+          track.onmute = () => console.info('[meeting-audio] local mic muted by browser', { id: track.id });
+          track.onunmute = () => console.info('[meeting-audio] local mic unmuted by browser', { id: track.id });
+          track.onended = () => console.info('[meeting-audio] local mic ended', { id: track.id });
+        });
+      }
 
       ws = new WebSocket(`${wsBase()}/ws/meetings?token=${encodeURIComponent(token)}`);
       wsRef.current = ws;
@@ -562,7 +859,11 @@ export default function MeetingRoom() {
       cancelled = true;
       closedRef.current = true;
       if (iceRefreshTimer) clearTimeout(iceRefreshTimer);
-      renegotiationQueues.clear();
+      signalingQueues.clear();
+      pendingIce.clear();
+      screenStreamIds.clear();
+      screenTrackIds.clear();
+      activityMap.clear();
       try { ws?.close(1000); } catch { /* ignore */ }
       wsRef.current = null;
       for (const pc of pcs.values()) { try { pc.close(); } catch { /* ignore */ } }
@@ -574,7 +875,7 @@ export default function MeetingRoom() {
       setLocalScreenStream(null);
       meetingApi.leave(roomId).catch(() => {});
     };
-  }, [roomId, providedToken, send, renegotiatePeer]);
+  }, [roomId, providedToken, send, enqueueSignaling, renegotiatePeer]);
 
   const isHostUser = self?.role === 'HOST' || self?.role === 'CO_HOST';
 
@@ -737,6 +1038,21 @@ export default function MeetingRoom() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#050505] text-white">
+      {Object.entries(audioStreams).map(([userId, stream]) => (
+        <RemoteAudio key={`mic-${userId}`} stream={stream} unlockTick={audioUnlockTick} onPlaybackState={setAudioBlocked} />
+      ))}
+      {Object.entries(screenAudioStreams).map(([userId, stream]) => (
+        <RemoteAudio key={`screen-${userId}`} stream={stream} unlockTick={audioUnlockTick} onPlaybackState={setAudioBlocked} />
+      ))}
+      {audioBlocked && (
+        <button
+          type="button"
+          onClick={() => setAudioUnlockTick((tick) => tick + 1)}
+          className="flex items-center justify-center gap-2 bg-amber-500/15 px-4 py-2 text-center text-xs font-semibold text-amber-200 ring-1 ring-amber-400/30"
+        >
+          <FiVolumeX size={13} /> Browser blocked audio playback — click here to enable sound
+        </button>
+      )}
       <header className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
         <div className="min-w-0">
           <p className="truncate text-sm font-black">{title}</p>
@@ -762,11 +1078,11 @@ export default function MeetingRoom() {
           <div className="relative flex min-h-0 flex-1 overflow-hidden bg-[#050505] p-2 sm:p-3">
             {screenShare ? (
               <div className="flex h-full w-full min-h-0 flex-col gap-2">
-                <ScreenShareStage stream={isPresenting ? localScreenStream : remoteScreenStream} presenterName={presenterName} isSelf={isPresenting} />
+                <ScreenShareStage stream={isPresenting ? localScreenStream : remoteScreenStream} presenterName={presenterName} />
                 <div className="flex gap-2 overflow-x-auto pb-1">
                   {tiles.map((tile) => (
                     <div key={tile.key} className="w-40 shrink-0 sm:w-52">
-                      <VideoTile stream={tile.stream} label={tile.label} role={tile.role} muted={tile.muted} videoOff={tile.videoOff} isSelf={tile.isSelf} handRaised={tile.handRaised} />
+                      <VideoTile stream={tile.stream} label={tile.label} role={tile.role} muted={tile.muted} videoOff={tile.videoOff} isSelf={tile.isSelf} handRaised={tile.handRaised} speaking={tile.speaking} level={tile.level} waveTick={tile.waveTick} />
                     </div>
                   ))}
                 </div>
@@ -783,6 +1099,9 @@ export default function MeetingRoom() {
                     videoOff={tile.videoOff}
                     isSelf={tile.isSelf}
                     handRaised={tile.handRaised}
+                    speaking={tile.speaking}
+                    level={tile.level}
+                    waveTick={tile.waveTick}
                     size={tileSize.width > 0 ? tileSize : null}
                   />
                 ))}
