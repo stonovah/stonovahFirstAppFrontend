@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
-  FiShield, FiClock, FiFolder, FiCheckSquare, FiCheck, FiCheckCircle,
+  FiShield, FiClock, FiFolder, FiCheckSquare, FiCheckCircle,
   FiDisc, FiLock, FiArrowRight, FiList, FiDownload, FiExternalLink,
-  FiRadio, FiSmartphone, FiImage, FiBell,
+  FiRadio, FiSmartphone, FiImage, FiBell, FiCopy, FiCheck,
 } from 'react-icons/fi';
-import { Link } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import { absoluteUrl, copyText, eventUrl, normalizeSlug } from '../../utils/slug';
+import { suggestedEventSlug } from './helpers';
 
 const SLA_MINUTES = 240; // 4h guarantee
 
@@ -58,6 +60,8 @@ export default function SubmittedForReview({
 }) {
   // Live SLA clock, updates every 30s
   const [elapsedMin, setElapsedMin] = useState(0);
+  const [copied, setCopied] = useState(false);
+  const reservedUrl = absoluteUrl(eventUrl(normalizeSlug(form.slug || '') || suggestedEventSlug(form.eventName)));
   useEffect(() => {
     const tick = () =>
       setElapsedMin(Math.max(0, Math.floor((Date.now() - submission.submittedAt) / 60000)));
@@ -188,6 +192,38 @@ export default function SubmittedForReview({
 
           <div className="w-28 h-0.5 bg-red-600" />
         </div>
+      </motion.div>
+
+      {/* RESERVED PUBLIC URL */}
+      <motion.div
+        custom={1}
+        initial="hidden"
+        animate="visible"
+        variants={fade}
+        className="bg-black text-white p-5 rounded-2xl border border-black shadow-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 font-mono"
+      >
+        <div className="min-w-0">
+          <span className="text-[9px] text-neutral-400 uppercase tracking-widest font-bold block">
+            Your reserved public URL — activates when approved
+          </span>
+          <span className="text-xs text-[#FFBF00] break-all">{reservedUrl}</span>
+        </div>
+        <button
+          type="button"
+          onClick={async () => {
+            try {
+              if (await copyText(reservedUrl)) {
+                setCopied(true);
+                toast.success('Event URL copied');
+                setTimeout(() => setCopied(false), 1800);
+              } else toast.error('Could not copy link');
+            } catch { toast.error('Could not copy link'); }
+          }}
+          className="inline-flex items-center gap-2 bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 px-4 py-2.5 rounded-xl text-[10px] font-bold uppercase tracking-wider cursor-pointer shrink-0"
+        >
+          {copied ? <FiCheck className="text-emerald-400" /> : <FiCopy />}
+          {copied ? 'Copied' : 'Copy event URL'}
+        </button>
       </motion.div>
 
       {/* THREE INFO CARDS */}

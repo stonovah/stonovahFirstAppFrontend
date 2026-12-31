@@ -86,6 +86,12 @@ export const adminApi = {
     createQuote: (id, b) => api.post(`/api/admin/service-requests/${id}/quotes`, b).then(data),   // amount in NAIRA
     pdf: (id, version) => download(`/api/admin/service-requests/${id}/pdf`, { version }, `stonovah-${version ? `quote-v${version}` : 'request'}.pdf`),
   },
+  feedback: {
+    list: (p) => api.get('/api/admin/feedback', { params: clean(p) }).then(body),       // { data, meta, counts }
+    get: (id) => api.get(`/api/admin/feedback/${id}`).then(data),
+    update: (id, b) => api.patch(`/api/admin/feedback/${id}`, b).then(data),
+  },
+
   templates: {
     list: () => api.get('/api/admin/ticket-templates').then(data),
     generate: (prompt) => api.post('/api/admin/ticket-templates/generate', { prompt }, { timeout: 180000 }).then(data),

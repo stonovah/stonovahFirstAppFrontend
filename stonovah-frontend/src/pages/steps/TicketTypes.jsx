@@ -2,12 +2,15 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { FiPlus, FiTrash2 } from 'react-icons/fi';
-import { containerAnimation, staggerChildren, formatNaira, newKey, tierError, tierColor, isFreeTier } from './helpers';
+import { containerAnimation, staggerChildren, formatNaira, newKey, tierError, tierColor, isFreeTier, suggestedEventSlug, suggestedTicketSlug } from './helpers';
+import SlugUrlField from '../../components/forms/SlugUrlField';
+import { slugError as checkSlugError, TICKET_RESERVED_SLUGS } from '../../utils/slug';
 
 const inputCls = 'w-full bg-neutral-900 border border-neutral-800 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-[#FFBF00]';
 const num = (v) => (v === '' ? '' : Number(v));
 
-export default function TicketTypes({ form, update }) {
+export default function TicketTypes({ form, update, ctx }) {
+  const eventSlug = form.slug || suggestedEventSlug(form.eventName);
   const { tiers } = form;
   const hasFree = tiers.some(isFreeTier);
 
@@ -16,7 +19,7 @@ export default function TicketTypes({ form, update }) {
   const addTier = (free = false) =>
     update('tiers', [
       ...tiers,
-      { key: newKey(), id: null, name: free ? 'Free RSVP' : `Ticket Tier ${tiers.length + 1}`, price: free ? 0 : 5000, total: free ? 200 : 100, sold: 0, free },
+      { key: newKey(), id: null, name: free ? 'Free RSVP' : `Ticket Tier ${tiers.length + 1}`, slug: '', price: free ? 0 : 5000, total: free ? 200 : 100, sold: 0, free },
     ]);
 
   // Turning the toggle off removes unsold free tiers (they are deleted on the server when you continue)
@@ -95,6 +98,19 @@ export default function TicketTypes({ form, update }) {
                       <label className="text-[9px] text-neutral-500 block mb-1 uppercase">Qty</label>
                       <input className={inputCls} type="number" min="1" value={tier.total} onChange={(e) => setTier(tier.key, { total: num(e.target.value) })} />
                     </div>
+                  </div>
+
+                  <div className="border-t border-neutral-800 pt-3">
+                    <SlugUrlField
+                      label="Ticket URL slug"
+                      value={tier.slug || ''}
+                      onChange={(value) => setTier(tier.key, { slug: value })}
+                      basePath={`/events/${eventSlug}/tickets/`}
+                      previewSlug={suggestedTicketSlug(tier.name)}
+                      suggestion={suggestedTicketSlug(tier.name)}
+                      checkAvailability={ctx?.eventId ? (slug) => ctx.checkTicketSlug(ctx.eventId, slug, tier.id || undefined) : undefined}
+                      localError={tier.slug ? checkSlugError(tier.slug, TICKET_RESERVED_SLUGS) : ''}
+                    />
                   </div>
 
                   {error && <p className="text-[10px] text-red-400">{error}</p>}

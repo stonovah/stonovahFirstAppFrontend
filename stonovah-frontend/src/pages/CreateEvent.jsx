@@ -14,9 +14,11 @@ import SubmittedForReview from './steps/SubmittedForReview';
 import {
   containerAnimation, emptyForm, eventToForm, eventPayload, tierFromApi, tierBody, tierChanged,
   tierError, feeHandlingOf, readiness, step1Valid, titleOk, tiersValid, useFeeRate,
+  eventSlugError,
 } from './steps/helpers';
 import { eventsApi, tiersApi, templatesApi, uploadsApi } from '../api/events';
 import { apiErrorMessage } from '../api/apiClient';
+import { normalizeSlug } from '../utils/slug';
 import { useAuth } from '../context/AuthContext';
 import { ROUTES } from '../config/routes';
 import { settingsApi } from '../api/settings';
@@ -65,8 +67,18 @@ export default function CreateEventWizard({ onViewEvents, onDashboard } = {}) {
   const serverTiers = useRef([]);
   const serverFee = useRef(null);
   const serverTemplate = useRef(null);
+  const slugTouched = useRef(false);
 
-  const update = (field, value) => setForm((f) => ({ ...f, [field]: value }));
+  const update = (field, value) => {
+    if (field === 'slug') slugTouched.current = true;
+    setForm((f) => {
+      const next = { ...f, [field]: value };
+      if (field === 'eventName' && !slugTouched.current && !idRef.current) {
+        next.slug = normalizeSlug(value);
+      }
+      return next;
+    });
+  };
 
   const setStep = (n) =>
     setParams({ ...(idRef.current ? { event: idRef.current } : {}), step: String(n) });
@@ -75,7 +87,7 @@ export default function CreateEventWizard({ onViewEvents, onDashboard } = {}) {
   useEffect(() => {
     if (!eventId) {
       if (loadedFor.current) {
-        loadedFor.current = null; idRef.current = null;
+        loadedFor.current = null; idRef.current = null; slugTouched.current = false;
         serverTiers.current = []; serverFee.current = null; serverTemplate.current = null;
         setForm(emptyForm); setSubmission(null); setBlocked(null);
       }
@@ -94,6 +106,7 @@ export default function CreateEventWizard({ onViewEvents, onDashboard } = {}) {
         serverTiers.current = tiers.map(tierFromApi);
         serverFee.current = ev.feeHandling;
         serverTemplate.current = ev.ticketTemplateId;
+        slugTouched.current = !!ev.slug;
         setForm(eventToForm(ev, tiers));
       } catch (e) {
         setError(apiErrorMessage(e, 'Could not load this event.'));
@@ -136,6 +149,7 @@ useEffect(() => {
   // ---------- persistence ----------
   const ensureEvent = async () => {
     if (!titleOk(form)) throw new ValidationError('Enter an event name (at least 3 characters).');
+    if (eventSlugError(form)) throw new ValidationError(eventSlugError(form));
     if (form.startDate && form.endDate && new Date(form.endDate) <= new Date(form.startDate)) {
       throw new ValidationError('End time must be after the start time.');
     }
@@ -144,9 +158,11 @@ useEffect(() => {
       const ev = await eventsApi.create(payload);
       idRef.current = ev.id;
       loadedFor.current = ev.id; // stops the load effect re-fetching what we just created
+      if (ev.slug) update('slug', ev.slug);
       return ev.id;
     }
-    await eventsApi.update(idRef.current, payload);
+    const updated = await eventsApi.update(idRef.current, payload);
+    if (updated?.slug && updated.slug !== form.slug) update('slug', updated.slug);
     return idRef.current;
   };
 
@@ -258,6 +274,9 @@ useEffect(() => {
 
   const ctx = {
     feeRate, templates, templatesLoading, kycStatus, checks, error,
+    eventId: idRef.current,
+    checkEventSlug: (slug) => eventsApi.checkSlug(slug, idRef.current || undefined),
+    checkTicketSlug: (eventId, slug, tierId) => tiersApi.checkSlug(eventId, slug, tierId),
     next: () => go(currentStep + 1),
     uploadPoster,
   };

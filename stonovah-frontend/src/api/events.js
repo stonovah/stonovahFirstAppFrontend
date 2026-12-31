@@ -8,6 +8,8 @@ export const eventsApi = {
   get: (id) => api.get(`/api/events/${id}`).then(data),
   create: (body) => api.post('/api/events', body).then(data),
   update: (id, body) => api.patch(`/api/events/${id}`, body).then(data),
+  checkSlug: (slug, eventId) => api.get('/api/events/slug-check', { params: { slug, ...(eventId ? { eventId } : {}) } }).then(data),
+  changeSlug: (id, slug) => api.patch(`/api/events/${id}/slug`, { slug }).then(data),
   remove: (id) => api.delete(`/api/events/${id}`).then((r) => r.data),
   submit: (id) => api.post(`/api/events/${id}/submit`).then(data),
   withdraw: (id) => api.post(`/api/events/${id}/withdraw`).then(data),
@@ -21,6 +23,8 @@ export const tiersApi = {
   list: (eventId) => api.get(`/api/events/${eventId}/tiers/manage`).then(data),
   create: (eventId, body) => api.post(`/api/events/${eventId}/tiers`, body).then(data),
   update: (eventId, tierId, body) => api.patch(`/api/events/${eventId}/tiers/${tierId}`, body).then(data),
+  checkSlug: (eventId, slug, tierId) => api.get(`/api/events/${eventId}/tiers/slug-check`, { params: { slug, ...(tierId ? { tierId } : {}) } }).then(data),
+  changeSlug: (eventId, tierId, slug) => api.patch(`/api/events/${eventId}/tiers/${tierId}/slug`, { slug }).then(data),
   remove: (eventId, tierId) => api.delete(`/api/events/${eventId}/tiers/${tierId}`).then((r) => r.data),
 };
 

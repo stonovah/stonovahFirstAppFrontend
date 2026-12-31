@@ -48,6 +48,7 @@ export default function Footer() {
             <li><Link to="/organizer/register" className="hover:text-white">Create an organizer account</Link></li>
             <li><Link to="/login" className="hover:text-white">Log in</Link></li>
             <li><Link to="/events/past" className="hover:text-white">Past events & portfolio</Link></li>
+            <li><Link to="/feedback" className="hover:text-white">Send feedback</Link></li>
           </ul>
         </div>
       </div>

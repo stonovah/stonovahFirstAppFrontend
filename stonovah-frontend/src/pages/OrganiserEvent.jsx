@@ -5,9 +5,11 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   FiCalendar, FiMapPin, FiSearch, FiCheckCircle, FiChevronLeft, FiChevronRight,
-  FiPlus, FiAlertTriangle,
+  FiPlus, FiAlertTriangle, FiCopy, FiLink,
 } from 'react-icons/fi';
 import { eventsApi } from '../api/events';
+import { copyText, eventUrl } from '../utils/slug';
+import PublicUrlManager from '../components/forms/PublicUrlManager';
 import { apiErrorMessage } from '../api/apiClient';
 import { useAuth } from '../context/AuthContext';
 import { ROUTES } from '../config/routes';
@@ -109,7 +111,7 @@ const staggerContainer = { hidden: { opacity: 0 }, visible: { opacity: 1, transi
 
 // ---------- one event card ----------
 // CHANGED: added onScan to the props
-function EventCard({ evt, compact, busy, onEdit, onNavigate, onScan, onAsk, canScan, canFinance }) {
+function EventCard({ evt, compact, busy, onEdit, onNavigate, onScan, onAsk, onManageUrls, onCopyUrl, copied, canScan, canFinance }) {
   const st = describe(evt);
   const can = useCan();
   const canWrite = can('events.write');
@@ -182,9 +184,15 @@ function EventCard({ evt, compact, busy, onEdit, onNavigate, onScan, onAsk, canS
               {evt.status === 'PENDING' && canWrite &&  (
                 <button type="button" className={btnSoft} disabled={busy} onClick={() => onAsk('withdraw', evt)}>Withdraw to edit</button>
               )}
+              {canWrite && evt.slug && (
+                <button type="button" className={btnSoft} onClick={() => onManageUrls(evt.id)}><FiLink className="inline mr-1" /> Edit URLs</button>
+              )}
               {evt.status === 'LIVE' && canWrite &&  (
                 <>
-                <a className={btnSoft} href={`/events/${evt.slug}`} target="_blank" rel="noreferrer">View public page</a>
+                <a className={btnSoft} href={eventUrl(evt.slug)} target="_blank" rel="noreferrer">View public page</a>
+                <button type="button" className={btnSoft} onClick={() => onCopyUrl(evt)}>
+                  <FiCopy className="inline mr-1" /> {copied ? 'Copied' : 'Copy link'}
+                </button>
                   {/* CHANGED: opens the scanner on THIS event when onScan is provided */}
                   {canScan && (onScan || onNavigate) && (
                     <button
@@ -230,6 +238,8 @@ export default function OrganiserEvent({ onCreate, onEdit, onNavigate, onScan })
   const [page, setPage] = useState(1);
   const [confirm, setConfirm] = useState(null); // { type: 'delete' | 'withdraw', evt }
   const [busyId, setBusyId] = useState(null);
+  const [urlManagerId, setUrlManagerId] = useState(null);
+  const [copiedId, setCopiedId] = useState(null);
   const can = useCan();
   const canWrite = can('events.write');
 
@@ -277,6 +287,16 @@ export default function OrganiserEvent({ onCreate, onEdit, onNavigate, onScan })
 
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const shown = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  const copyEventUrl = async (evt) => {
+    try {
+      if (await copyText(`${window.location.origin}${eventUrl(evt.slug)}`)) {
+        setCopiedId(evt.id);
+        toast.success('Event link copied');
+        setTimeout(() => setCopiedId((id) => (id === evt.id ? null : id)), 1800);
+      } else toast.error('Could not copy link');
+    } catch { toast.error('Could not copy link'); }
+  };
 
   const runConfirm = async () => {
     const { type, evt } = confirm;
@@ -417,7 +437,9 @@ export default function OrganiserEvent({ onCreate, onEdit, onNavigate, onScan })
           {shown.map((evt) => (
             <EventCard
               key={evt.id} evt={evt} compact={compact} busy={busyId === evt.id}
-              onEdit={edit} onNavigate={onNavigate} onScan={onScan} onAsk={(type, e) => setConfirm({ type, evt: e })}
+              onEdit={edit} onNavigate={onNavigate} onScan={onScan}
+              onAsk={(type, e) => setConfirm({ type, evt: e })}
+              onManageUrls={setUrlManagerId} onCopyUrl={copyEventUrl} copied={copiedId === evt.id}
             />
           ))}
         </motion.div>
@@ -438,6 +460,15 @@ export default function OrganiserEvent({ onCreate, onEdit, onNavigate, onScan })
             <button type="button" disabled={page === pages} onClick={() => setPage((p) => p + 1)} className="p-2 rounded bg-neutral-900 border border-neutral-800 hover:bg-neutral-800 text-neutral-300 disabled:opacity-40 cursor-pointer"><FiChevronRight /></button>
           </div>
         </div>
+      )}
+
+      {urlManagerId && (
+        <PublicUrlManager
+          open
+          eventId={urlManagerId}
+          onClose={() => setUrlManagerId(null)}
+          onUpdated={load}
+        />
       )}
 
       {/* CONFIRM */}

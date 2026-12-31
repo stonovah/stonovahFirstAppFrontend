@@ -1,7 +1,9 @@
 // src/pages/steps/ReviewPublish.jsx
 import React from 'react';
-import { FiEdit2, FiCheck, FiX } from 'react-icons/fi';
-import { formatNaira, isFreeTier } from './helpers';
+import { FiEdit2, FiCheck, FiX, FiCopy } from 'react-icons/fi';
+import toast from 'react-hot-toast';
+import { formatNaira, isFreeTier, suggestedEventSlug, suggestedTicketSlug } from './helpers';
+import { absoluteUrl, eventUrl, ticketUrl, normalizeSlug, copyText } from '../../utils/slug';
 
 function Section({ title, step, goTo, children }) {
   return (
@@ -27,6 +29,21 @@ const Row = ({ label, value }) => (
   </div>
 );
 
+const CopyLink = ({ url, label = 'Copy link' }) => {
+  const handle = async (e) => {
+    e.preventDefault();
+    try {
+      if (await copyText(url)) toast.success('Link copied');
+      else toast.error('Could not copy link');
+    } catch { toast.error('Could not copy link'); }
+  };
+  return (
+    <button type="button" onClick={handle} title={label} className="inline-flex items-center gap-1 text-[9px] font-bold text-[#FFBF00] hover:text-white cursor-pointer shrink-0">
+      <FiCopy /> COPY
+    </button>
+  );
+};
+
 export default function ReviewPublish({ form, goTo, ctx }) {
   const fmt = (d) => (d ? new Date(d).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '');
   const template = ctx.templates.find((t) => t.id === form.templateId);
@@ -35,6 +52,7 @@ export default function ReviewPublish({ form, goTo, ctx }) {
   const totalCapacity = form.tiers.reduce((sum, t) => sum + (Number(t.total) || 0), 0);
   const freeCount = form.tiers.filter(isFreeTier).length;
   const missing = ctx.checks.filter((c) => !c.ok);
+  const eventLink = absoluteUrl(eventUrl(normalizeSlug(form.slug || '') || suggestedEventSlug(form.eventName)));
 
   return (
     <div className="space-y-6">
@@ -69,6 +87,13 @@ export default function ReviewPublish({ form, goTo, ctx }) {
               <Row label="Concludes" value={fmt(form.endDate)} />
               <Row label="Venue" value={form.venueName} />
               <Row label="Address" value={form.venueAddress} />
+              <div className="flex justify-between items-center gap-4 text-xs">
+                <span className="text-neutral-500 uppercase text-[10px] font-bold shrink-0">Public URL</span>
+                <span className="flex items-center gap-2 min-w-0">
+                  <span className="text-white text-right truncate font-mono text-[10px]" title={eventLink}>{eventLink}</span>
+                  <CopyLink url={eventLink} />
+                </span>
+              </div>
             </div>
             {form.synopsis && <p className="text-[11px] text-neutral-400 leading-relaxed border-t border-neutral-800 pt-3">{form.synopsis}</p>}
           </Section>
@@ -88,9 +113,18 @@ export default function ReviewPublish({ form, goTo, ctx }) {
                 <div key={t.key} className="flex justify-between items-center bg-neutral-900 border border-neutral-800 rounded-xl p-3 text-xs">
                   <div>
                     <span className="font-bold block">{t.name}</span>
-                    <span className="text-[10px] text-neutral-400">{(Number(t.total) || 0).toLocaleString()} tickets</span>
+                    <span className="text-[10px] text-neutral-400 block">{(Number(t.total) || 0).toLocaleString()} tickets</span>
+                    {(() => {
+                      const link = absoluteUrl(ticketUrl(normalizeSlug(form.slug || '') || suggestedEventSlug(form.eventName), normalizeSlug(t.slug || '') || suggestedTicketSlug(t.name)));
+                      return (
+                        <span className="flex items-center gap-2 mt-1">
+                          <span className="text-[10px] text-[#FFBF00] break-all">{link}</span>
+                          <CopyLink url={link} label="Copy ticket link" />
+                        </span>
+                      );
+                    })()}
                   </div>
-                  <span className="font-black text-[#FFBF00]">{isFreeTier(t) ? 'FREE' : formatNaira(t.price)}</span>
+                  <span className="font-black text-[#FFBF00] shrink-0 ml-2">{isFreeTier(t) ? 'FREE' : formatNaira(t.price)}</span>
                 </div>
               ))}
             </div>
