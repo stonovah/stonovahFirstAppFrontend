@@ -8,7 +8,7 @@ import { meetingApi } from '../../api/academy';
 import { confirmDialog } from '../../components/ConfirmDialog';
 import { Spinner } from '../talent/publicKit';
 import { asArray } from '../academy/academyBits';
-import { DEFAULT_ICE_SERVERS, buildIceConfig, iceRefreshDelayMs } from '../../utils/meetingIce';
+import { DEFAULT_ICE_SERVERS, buildIceConfig, iceRefreshDelayMs, selectedCandidatePair } from '../../utils/meetingIce';
 import { audioLevelFromRms, audioStatsReport, isScreenStream, maxInboundAudioLevel, peerAudioReport, resolveOfferCollision, streamAudioReport, updateSpeakingState } from '../../utils/meetingAudio';
 
 const ICE = buildIceConfig(DEFAULT_ICE_SERVERS);
@@ -102,7 +102,7 @@ function SoundWaves({ active, level, tick }) {
   );
 }
 
-function VideoTile({ stream, label, role, muted, videoOff, isSelf, handRaised, speaking, level, waveTick, size }) {
+function VideoTile({ stream, label, role, muted, videoOff, isSelf, handRaised, speaking, level, waveTick, size, connection }) {
   const ref = useRef(null);
   useEffect(() => {
     if (ref.current) ref.current.srcObject = stream || null;
@@ -118,6 +118,11 @@ function VideoTile({ stream, label, role, muted, videoOff, isSelf, handRaised, s
           <div className="grid h-[26%] max-h-24 min-h-10 w-[26%] min-w-10 max-w-24 place-items-center rounded-full bg-[#3c4043] text-xl font-semibold text-white">
             {(label || '?').slice(0, 1).toUpperCase()}
           </div>
+        </div>
+      )}
+      {!isSelf && connection && connection !== 'connected' && (
+        <div className="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-200">
+          {connection === 'failed' ? 'No media connection' : connection === 'disconnected' ? 'Reconnecting...' : 'Connecting media...'}
         </div>
       )}
       {handRaised && (
@@ -187,6 +192,7 @@ export default function MeetingRoom() {
   const [localScreenStream, setLocalScreenStream] = useState(null);
   const [remoteScreenStreams, setRemoteScreenStreams] = useState({});
   const [screenStarting, setScreenStarting] = useState(false);
+  const [peerStates, setPeerStates] = useState({});
 
   const selfId = self?.userId;
 
@@ -210,6 +216,10 @@ export default function MeetingRoom() {
   const activityRef = useRef(new Map());
   const audioMeterRef = useRef(null);
   const selfIdRef = useRef(null);
+  // The mic and camera transceivers of each peer connection, so tracks can be swapped later.
+  const mediaRef = useRef(new WeakMap());
+  const camBusyRef = useRef(false);
+  const micBusyRef = useRef(false);
   const stage = useElementSize(stageRef);
 
   useEffect(() => { screenShareRef.current = screenShare; }, [screenShare]);
@@ -255,7 +265,7 @@ export default function MeetingRoom() {
           try {
             const rawStats = await pc.getStats();
             report.audioStats = audioStatsReport(rawStats);
-            report.inboundAudio = [...rawStats.values()].filter((entry) => entry.type === 'inbound-rtp' && entry.kind === 'audio').map((entry) => ({ trackId: entry.trackId, receiverId: entry.receiverId, audioLevel: entry.audioLevel, bytesReceived: entry.bytesReceived }));
+            report.candidatePair = selectedCandidatePair(rawStats);
           } catch { /* ignore */ }
         }
         return [userId, report];
@@ -276,6 +286,10 @@ export default function MeetingRoom() {
           hasSrcObject: Boolean(el.srcObject),
         })),
         activity: Object.fromEntries(activityRef.current.entries()),
+        iceServers: [...new Set([...pcsRef.current.values()].flatMap((pc) => pc.getConfiguration?.().iceServers || []).map((entry) => `${Array.isArray(entry.urls) ? entry.urls.join(',') : entry.urls}|${Boolean(entry.username && entry.credential)}`))].map((key) => {
+          const [urls, hasCredentials] = key.split('|');
+          return { urls, hasCredentials: hasCredentials === 'true' };
+        }),
       };
     };
     update();
@@ -380,12 +394,13 @@ export default function MeetingRoom() {
         videoOff: p.video === false,
         isSelf: false,
         handRaised: Boolean(p.handRaised),
+        connection: peerStates[p.userId],
         speaking: !p.muted && Boolean(activity[p.userId]?.speaking),
         level: p.muted ? 0 : (activity[p.userId]?.level || 0),
         waveTick,
       }));
     return [selfTile, ...others];
-  }, [localStream, self, micOn, camOn, handRaised, participants, selfId, streams, activity, waveTick]);
+  }, [localStream, self, micOn, camOn, handRaised, participants, selfId, streams, activity, waveTick, peerStates]);
 
   const tileGap = stage.width > 0 && stage.width < 640 ? 6 : 10;
   const tileSize = computeTileSize(tiles.length, Math.max(stage.width, 0), Math.max(stage.height, 0), tileGap);
@@ -416,6 +431,26 @@ export default function MeetingRoom() {
       send({ type: 'signal', targetUserId: userId, payload: { sdp: pc.localDescription } });
     });
   }, [enqueueSignaling, send]);
+
+  // localRef keeps one stable MediaStream; the preview gets a fresh copy so React re-attaches it.
+  const refreshPreview = useCallback(() => {
+    if (localRef.current) setLocalStream(new MediaStream(localRef.current.getTracks()));
+  }, []);
+
+  const replaceOnPeers = useCallback(async (kind, track) => {
+    await Promise.all([...pcsRef.current.values()].map((pc) => (
+      mediaRef.current.get(pc)?.[kind]?.sender.replaceTrack(track).catch(() => {})
+    )));
+  }, []);
+
+  // Stopping the track (not just disabling it) is what turns the camera light off.
+  const releaseCamera = useCallback(() => {
+    const stream = localRef.current;
+    if (!stream) return;
+    stream.getVideoTracks().forEach((track) => { track.stop(); stream.removeTrack(track); });
+    replaceOnPeers('video', null);
+    refreshPreview();
+  }, [replaceOnPeers, refreshPreview]);
 
   const stopLocalScreenShare = useCallback((notify = true, reason) => {
     const currentStream = screenStreamRef.current;
@@ -470,6 +505,7 @@ export default function MeetingRoom() {
       setAudioStreams((state) => { const next = { ...state }; delete next[userId]; return next; });
       setRemoteScreenStreams((state) => { const next = { ...state }; delete next[userId]; return next; });
       setScreenAudioStreams((state) => { const next = { ...state }; delete next[userId]; return next; });
+      setPeerStates((state) => { const next = { ...state }; delete next[userId]; return next; });
     };
 
     const applyIceServers = (iceServers, expiresAt) => {
@@ -544,31 +580,61 @@ export default function MeetingRoom() {
       }
     };
 
-    const createPeer = (userId) => {
+    const createPeer = (userId, initiator = false) => {
       if (pcs.has(userId)) return pcs.get(userId);
       const pc = new RTCPeerConnection(iceConfigRef.current);
       pcs.set(userId, pc);
-      if (local) {
-        local.getTracks().forEach((track) => pc.addTrack(track, local));
-      } else {
-        pc.addTransceiver('audio', { direction: 'recvonly' });
-        pc.addTransceiver('video', { direction: 'recvonly' });
-      }
-      const activeScreen = screenStreamRef.current;
-      if (activeScreen) {
-        activeScreen.getTracks().forEach((track) => { try { pc.addTrack(track, activeScreen); } catch { /* ignore */ } });
+      let restarts = 0;
+      // Only the offering side creates transceivers. The answering side reuses the
+      // ones that arrive with the offer (see attachLocalMedia).
+      if (initiator) {
+        const media = {};
+        for (const kind of ['audio', 'video']) {
+          const track = local?.getTracks().find((t) => t.kind === kind);
+          media[kind] = pc.addTransceiver(track || kind, { direction: 'sendrecv', streams: local ? [local] : [] });
+        }
+        mediaRef.current.set(pc, media);
+        const activeScreen = screenStreamRef.current;
+        activeScreen?.getTracks().forEach((track) => {
+          pc.addTransceiver(track, { direction: 'sendonly', streams: [activeScreen] });
+        });
       }
       pc.onicecandidate = (event) => {
         if (event.candidate) send({ type: 'signal', targetUserId: userId, payload: { candidate: event.candidate } });
       };
       pc.ontrack = (event) => classifyRemoteTrack(userId, event);
       pc.onconnectionstatechange = () => {
-        if (['failed', 'closed'].includes(pc.connectionState)) {
+        const state = pc.connectionState;
+        if (import.meta.env.DEV) console.info('[meeting-rtc] connection', { userId, state });
+        if (state === 'closed') {
           pcs.delete(userId);
           clearPeerMedia(userId);
+          return;
+        }
+        setPeerStates((map) => ({ ...map, [userId]: state }));
+        if (state === 'failed' && initiator && restarts < 2) {
+          restarts += 1;
+          pc.restartIce?.();
+          renegotiatePeer(userId, pc);
         }
       };
       return pc;
+    };
+
+    const attachLocalMedia = async (pc) => {
+      if (mediaRef.current.has(pc)) return false;
+      const media = {};
+      mediaRef.current.set(pc, media);
+      for (const kind of ['audio', 'video']) {
+        const transceiver = pc.getTransceivers().find((t) => t.receiver.track.kind === kind);
+        if (!transceiver) continue;
+        media[kind] = transceiver;
+        transceiver.direction = 'sendrecv';
+        if (local) transceiver.sender.setStreams?.(local);
+        const track = local?.getTracks().find((t) => t.kind === kind) || null;
+        await transceiver.sender.replaceTrack(track);
+      }
+      return true;
     };
 
     const flushPendingIce = async (userId, pc) => {
@@ -578,7 +644,7 @@ export default function MeetingRoom() {
     };
 
     const offerTo = (userId) => {
-      renegotiatePeer(userId, createPeer(userId));
+      renegotiatePeer(userId, createPeer(userId, true));
     };
 
     const handleSignal = ({ fromUserId, payload }) => {
@@ -596,9 +662,15 @@ export default function MeetingRoom() {
             }
             await pc.setRemoteDescription(description);
             await flushPendingIce(fromUserId, pc);
+            const firstOffer = await attachLocalMedia(pc);
             const answer = await pc.createAnswer();
             await pc.setLocalDescription(answer);
             send({ type: 'signal', targetUserId: fromUserId, payload: { sdp: pc.localDescription } });
+            const activeScreen = screenStreamRef.current;
+            if (firstOffer && activeScreen) {
+              activeScreen.getTracks().forEach((track) => { try { pc.addTrack(track, activeScreen); } catch { /* ignore */ } });
+              renegotiatePeer(fromUserId, pc);
+            }
           } else if (description.type === 'answer') {
             if (pc.signalingState !== 'have-local-offer') return;
             await pc.setRemoteDescription(description);
@@ -662,7 +734,7 @@ export default function MeetingRoom() {
             setMicOn(false);
           }
           if (!hostRole && !nextPerms.camera) {
-            (local?.getVideoTracks() || []).forEach((track) => { track.enabled = false; });
+            releaseCamera();
             camRef.current = false;
             setCamOn(false);
           }
@@ -679,6 +751,9 @@ export default function MeetingRoom() {
           if (!p?.userId) break;
           setWaiting((list) => list.filter((x) => x.userId !== p.userId && x.id !== p.id));
           setParticipants((state) => ({ ...state, [p.userId]: { handRaised: false, ...p } }));
+          // A join (including a page refresh) means the other side has a brand new
+          // connection, so never renegotiate over the old one.
+          dropPeer(p.userId);
           offerTo(p.userId);
           break;
         }
@@ -817,7 +892,7 @@ export default function MeetingRoom() {
           setCamOn(false);
         } catch (audioErr) {
           diagnosticsRef.current.captureError = audioErr?.name || err?.name || 'UnknownError';
-          local = null;
+          local = new MediaStream();
           micRef.current = false;
           camRef.current = false;
           setMicOn(false);
@@ -829,7 +904,7 @@ export default function MeetingRoom() {
         return;
       }
       localRef.current = local;
-      setLocalStream(local);
+      refreshPreview();
       if (import.meta.env.DEV) {
         console.info('[meeting-audio] local capture', {
           permission: diagnosticsRef.current.micPermission,
@@ -875,7 +950,7 @@ export default function MeetingRoom() {
       setLocalScreenStream(null);
       meetingApi.leave(roomId).catch(() => {});
     };
-  }, [roomId, providedToken, send, enqueueSignaling, renegotiatePeer]);
+  }, [roomId, providedToken, send, enqueueSignaling, renegotiatePeer, releaseCamera, refreshPreview]);
 
   const isHostUser = self?.role === 'HOST' || self?.role === 'CO_HOST';
 
@@ -908,19 +983,62 @@ export default function MeetingRoom() {
   const admitWaiting = (participantId) => decideWaiting(participantId, 'admit');
   const rejectWaiting = (participantId) => decideWaiting(participantId, 'reject');
 
-  const toggleMic = () => {
+  // Opens a new device track and sends it to everyone. Returns false if that failed.
+  const acquireTrack = async (kind) => {
+    const stream = localRef.current;
+    if (!stream) return false;
+    try {
+      const capture = await navigator.mediaDevices.getUserMedia(
+        kind === 'video' ? { video: { width: { ideal: 1280 } } } : { audio: true },
+      );
+      const [track] = capture.getTracks();
+      // The user may have left while the browser was still opening the device.
+      if (closedRef.current || localRef.current !== stream) {
+        track.stop();
+        return false;
+      }
+      stream.addTrack(track);
+      await replaceOnPeers(kind, track);
+      refreshPreview();
+      return true;
+    } catch (err) {
+      toast.error(err?.name === 'NotAllowedError'
+        ? `Allow ${kind === 'video' ? 'camera' : 'microphone'} access in your browser settings.`
+        : `Could not start your ${kind === 'video' ? 'camera' : 'microphone'}.`);
+      return false;
+    }
+  };
+
+  const toggleMic = async () => {
     if (!permissions.microphone && !isHostUser) return;
+    if (micBusyRef.current) return;
     const next = !micRef.current;
-    (localRef.current?.getAudioTracks() || []).forEach((track) => { track.enabled = next; });
+    const tracks = (localRef.current?.getAudioTracks() || []).filter((t) => t.readyState === 'live');
+    if (next && !tracks.length) {
+      micBusyRef.current = true;
+      localRef.current?.getAudioTracks().forEach((t) => localRef.current.removeTrack(t));
+      const ok = await acquireTrack('audio');
+      micBusyRef.current = false;
+      if (!ok) return;
+    }
+    tracks.forEach((track) => { track.enabled = next; });
     micRef.current = next;
     setMicOn(next);
     send({ type: 'state', muted: !next, video: camRef.current });
   };
 
-  const toggleCam = () => {
+  const toggleCam = async () => {
     if (!permissions.camera && !isHostUser) return;
+    if (camBusyRef.current) return;
     const next = !camRef.current;
-    (localRef.current?.getVideoTracks() || []).forEach((track) => { track.enabled = next; });
+    if (next) {
+      camBusyRef.current = true;
+      const ok = await acquireTrack('video');
+      camBusyRef.current = false;
+      if (!ok) return;
+    } else {
+      releaseCamera();
+    }
     camRef.current = next;
     setCamOn(next);
     send({ type: 'state', muted: !micRef.current, video: next });
@@ -1082,7 +1200,7 @@ export default function MeetingRoom() {
                 <div className="flex gap-2 overflow-x-auto pb-1">
                   {tiles.map((tile) => (
                     <div key={tile.key} className="w-40 shrink-0 sm:w-52">
-                      <VideoTile stream={tile.stream} label={tile.label} role={tile.role} muted={tile.muted} videoOff={tile.videoOff} isSelf={tile.isSelf} handRaised={tile.handRaised} speaking={tile.speaking} level={tile.level} waveTick={tile.waveTick} />
+                      <VideoTile stream={tile.stream} label={tile.label} role={tile.role} muted={tile.muted} videoOff={tile.videoOff} isSelf={tile.isSelf} handRaised={tile.handRaised} speaking={tile.speaking} level={tile.level} waveTick={tile.waveTick} connection={tile.connection} />
                     </div>
                   ))}
                 </div>
@@ -1102,6 +1220,7 @@ export default function MeetingRoom() {
                     speaking={tile.speaking}
                     level={tile.level}
                     waveTick={tile.waveTick}
+                    connection={tile.connection}
                     size={tileSize.width > 0 ? tileSize : null}
                   />
                 ))}

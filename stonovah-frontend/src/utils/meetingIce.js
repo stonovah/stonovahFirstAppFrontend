@@ -40,3 +40,26 @@ export function iceRefreshDelayMs(expiresAt, now = Date.now()) {
   if (!Number.isFinite(expiry) || expiry <= 0) return null;
   return Math.max(15_000, expiry - now - 60_000);
 }
+
+export function selectedCandidatePair(stats) {
+  if (!stats || typeof stats.values !== 'function') return null;
+  let selected = null;
+  for (const entry of stats.values()) {
+    if (entry?.type === 'transport' && entry.selectedCandidatePairId) selected = entry.selectedCandidatePairId;
+  }
+  if (!selected) {
+    for (const entry of stats.values()) {
+      if (entry?.type === 'candidate-pair' && (entry.nominated || entry.state === 'succeeded') && entry.localCandidateId && entry.remoteCandidateId) selected = entry.id;
+    }
+  }
+  if (!selected) return null;
+  const pair = stats.get(selected);
+  const local = pair?.localCandidateId ? stats.get(pair.localCandidateId) : null;
+  const remote = pair?.remoteCandidateId ? stats.get(pair.remoteCandidateId) : null;
+  return {
+    state: pair?.state ?? null,
+    nominated: pair?.nominated ?? null,
+    localCandidateType: local?.candidateType ?? null,
+    remoteCandidateType: remote?.candidateType ?? null,
+  };
+}
