@@ -9,6 +9,7 @@ import { confirmDialog } from '../../components/ConfirmDialog';
 import { Spinner } from '../talent/publicKit';
 import { asArray } from '../academy/academyBits';
 import { DEFAULT_ICE_SERVERS, buildIceConfig, iceRefreshDelayMs, selectedCandidatePair } from '../../utils/meetingIce';
+import { detectScreenShareSupport, screenShareErrorMessage } from '../../utils/screenShareSupport';
 import { audioLevelFromRms, audioStatsReport, isScreenStream, maxInboundAudioLevel, peerAudioReport, resolveOfferCollision, streamAudioReport, updateSpeakingState } from '../../utils/meetingAudio';
 
 const ICE = buildIceConfig(DEFAULT_ICE_SERVERS);
@@ -410,7 +411,14 @@ export default function MeetingRoom() {
     if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(payload));
   }, []);
 
-  const screenSupported = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getDisplayMedia;
+  const screenShareSupport = useMemo(() => detectScreenShareSupport({
+    isSecureContext: typeof window !== 'undefined' ? window.isSecureContext : true,
+    hasMediaDevices: typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices),
+    hasGetDisplayMedia: typeof navigator !== 'undefined' && typeof navigator.mediaDevices?.getDisplayMedia === 'function',
+    userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
+    maxTouchPoints: typeof navigator !== 'undefined' ? navigator.maxTouchPoints : 0,
+  }), []);
+  const screenSupported = screenShareSupport.supported;
   const isPresenting = screenShare?.userId === selfId;
   const remoteScreenStream = screenShare?.userId ? remoteScreenStreams[screenShare.userId] : null;
   const presenterName = screenShare?.userId === selfId ? 'You' : (screenShare?.displayName || participants[screenShare?.userId]?.displayName || 'A participant');
@@ -1051,7 +1059,7 @@ export default function MeetingRoom() {
   };
 
   const startScreenShare = async () => {
-    if (!screenSupported) { toast.error('Screen sharing is not supported in this browser.'); return; }
+    if (!screenSupported) { toast.error(screenShareSupport.message || 'Screen sharing is not supported in this browser.'); return; }
     if (screenShare && screenShare.userId !== selfId) { toast.error(`${screenShare.displayName || 'Another participant'} is already presenting.`); return; }
     if (screenStarting || isPresenting) return;
     setScreenStarting(true);
@@ -1075,12 +1083,8 @@ export default function MeetingRoom() {
       toast.success('You are presenting your screen.');
       videoTrack.onended = () => { stopLocalScreenShare(true, 'browser-stop'); };
     } catch (err) {
-      const name = err?.name;
-      if (name === 'NotAllowedError' || name === 'PermissionDeniedError') toast.error('Screen sharing permission was denied.');
-      else if (name === 'NotFoundError') toast.error('No screen or window was available to share.');
-      else if (name === 'NotReadableError') toast.error('The selected screen could not be captured.');
-      else if (name === 'SecurityError') toast.error('Screen sharing requires a secure (HTTPS) context.');
-      else if (name !== 'AbortError') toast.error('Could not start screen sharing.');
+      const message = screenShareErrorMessage(err, screenShareSupport);
+      if (message) toast.error(message);
       if (displayStream) displayStream.getTracks().forEach((t) => { t.onended = null; try { t.stop(); } catch { /* ignore */ } });
       screenStreamRef.current = null; screenTrackRef.current = null;
       setLocalScreenStream(null);
@@ -1171,6 +1175,11 @@ export default function MeetingRoom() {
           <FiVolumeX size={13} /> Browser blocked audio playback — click here to enable sound
         </button>
       )}
+      {!screenSupported && !screenShare && (
+        <div className="bg-white/5 px-4 py-2 text-center text-xs text-white/60 ring-1 ring-white/10" title={screenShareSupport.message}>
+          {screenShareSupport.inlineNotice}
+        </div>
+      )}
       <header className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
         <div className="min-w-0">
           <p className="truncate text-sm font-black">{title}</p>
@@ -1237,8 +1246,8 @@ export default function MeetingRoom() {
             <div className="flex items-center gap-2 rounded-full bg-[#202124] px-3 py-2 shadow-lg shadow-black/40">
               <button type="button" onClick={toggleMic} disabled={!permissions.microphone && !isHost} className={`grid h-11 w-11 place-items-center rounded-full text-lg transition ${micOn ? 'bg-[#3c4043] text-white hover:bg-[#4a4d51]' : 'bg-[#ea4335] text-white hover:bg-[#d93025]'} disabled:cursor-not-allowed disabled:opacity-40`} title={!permissions.microphone && !isHost ? 'Microphone disabled by host' : micOn ? 'Mute' : 'Unmute'}>{micOn ? <FiMic /> : <FiMicOff />}</button>
               <button type="button" onClick={toggleCam} disabled={!permissions.camera && !isHost} className={`grid h-11 w-11 place-items-center rounded-full text-lg transition ${camOn ? 'bg-[#3c4043] text-white hover:bg-[#4a4d51]' : 'bg-[#ea4335] text-white hover:bg-[#d93025]'} disabled:cursor-not-allowed disabled:opacity-40`} title={!permissions.camera && !isHost ? 'Camera disabled by host' : camOn ? 'Turn camera off' : 'Turn camera on'}>{camOn ? <FiVideo /> : <FiVideoOff />}</button>
-              <button type="button" onClick={isPresenting ? stopScreenShare : startScreenShare} disabled={screenStarting || (!isPresenting && Boolean(screenShare))} className={`inline-flex h-11 items-center gap-2 rounded-full px-4 text-xs font-bold uppercase tracking-wider transition ${isPresenting ? 'bg-red-500/20 text-red-200 ring-1 ring-red-500/40 hover:bg-red-500/30' : 'bg-[#3c4043] text-white/90 hover:bg-[#4a4d51]'} disabled:cursor-not-allowed disabled:opacity-40`} title={!screenSupported ? 'Screen sharing is not supported in this browser' : isPresenting ? 'Stop presenting' : screenShare ? `${screenShare.displayName || 'Another participant'} is already presenting` : 'Share your screen'}>
-                <FiMonitor className="text-base" /> <span className="hidden sm:inline">{screenStarting ? 'Starting...' : isPresenting ? 'Stop sharing' : 'Share screen'}</span>
+              <button type="button" onClick={isPresenting ? stopScreenShare : startScreenShare} disabled={screenStarting || (!screenSupported && !isPresenting) || (!isPresenting && Boolean(screenShare))} className={`inline-flex h-11 items-center gap-2 rounded-full px-4 text-xs font-bold uppercase tracking-wider transition ${isPresenting ? 'bg-red-500/20 text-red-200 ring-1 ring-red-500/40 hover:bg-red-500/30' : 'bg-[#3c4043] text-white/90 hover:bg-[#4a4d51]'} disabled:cursor-not-allowed disabled:opacity-40`} title={!screenSupported ? screenShareSupport.title : isPresenting ? 'Stop presenting' : screenShare ? `${screenShare.displayName || 'Another participant'} is already presenting` : 'Share your screen'}>
+                <FiMonitor className="text-base" /> <span className="hidden sm:inline">{screenStarting ? 'Starting...' : isPresenting ? 'Stop sharing' : screenSupported ? 'Share screen' : 'Screen unavailable'}</span>
               </button>
               <button type="button" onClick={toggleHand} aria-pressed={handRaised} className={`inline-flex h-11 items-center gap-2 rounded-full px-4 text-xs font-bold uppercase tracking-wider transition ${handRaised ? 'bg-amber-400 text-black hover:bg-amber-300' : 'bg-[#3c4043] text-white/90 hover:bg-[#4a4d51]'}`} title={handRaised ? 'Lower your hand' : 'Raise your hand to ask a question'}><FaHandPaper /> <span className="hidden sm:inline">{handRaised ? 'Lower hand' : 'Raise hand'}</span></button>
               <button type="button" onClick={leave} className="ml-1 inline-flex h-11 items-center gap-2 rounded-full bg-[#ea4335] px-5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#d93025]"><FiPhoneOff /> Leave</button>
