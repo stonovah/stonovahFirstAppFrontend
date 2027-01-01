@@ -2,16 +2,18 @@
 import React, { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { FiArrowLeft, FiEyeOff, FiEye, FiDownload, FiSearch, FiLink, FiCopy, FiCheck } from 'react-icons/fi';
+import { FiArrowLeft, FiEyeOff, FiEye, FiDownload, FiSearch, FiLink, FiCopy, FiCheck, FiEdit } from 'react-icons/fi';
 import { Card, Pill, Btn, Bar, CountUp } from '../ui';
 import PublicUrlManager from '../../../components/forms/PublicUrlManager';
 import { copyText, eventUrl, ticketUrl } from '../../../utils/slug';
 import { Pagination, Select } from '../ui2';
 import { adminApi } from '../../../api/admin';
 import { apiErrorMessage } from '../../../api/apiClient';
+import { useAuth } from '../../../context/AuthContext';
 import { useLoad, ErrorLine, ConfirmModal } from '../adminBits';
 import { EVENT_STATUS, moneyK, fmtDate, priceRange, useDebounced } from '../adminLive';
 import ApproveModal from './ApproveModal';
+import AdminCreateEventModal from './AdminCreateEventModal';
 
 const reasons = ['POLICY_VIOLATION', 'VENUE_ISSUE', 'FRAUD_REPORT', 'ORGANIZER_REQUEST', 'OTHER'];
 const label = (r) => r.replace(/_/g, ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase());
@@ -34,7 +36,9 @@ export default function EventDetail() {
   const [converting, setConverting] = useState(false);
   const convertingRef = useRef(false);
   const [urlsOpen, setUrlsOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   const [copied, setCopied] = useState('');
+  const { user } = useAuth();
   const navigate = useNavigate();
 
   const e = ev.data;
@@ -106,6 +110,9 @@ export default function EventDetail() {
         <h1 className="text-3xl md:text-5xl font-black font-sans tracking-tight max-w-3xl">{e.title}</h1>
         {e.description && <p className="text-xs text-neutral-300 max-w-2xl leading-relaxed whitespace-pre-line">{e.description}</p>}
         <div className="flex flex-wrap gap-2 pt-2">
+          {e.hostedByStonovah && e.status === 'DRAFT' && user?.id && e.organizerId === user.id && (
+            <Btn variant="soft" onClick={() => setEditOpen(true)}><FiEdit /> Edit Event</Btn>
+          )}
           {e.status === 'LIVE' && <Btn variant="soft" onClick={() => setUnpub(true)}><FiEyeOff /> Unpublish Event</Btn>}
           {e.status === 'UNPUBLISHED' && <Btn variant="soft" onClick={() => setRepublish(true)}><FiEye /> Return to Sale</Btn>}
           {e.status === 'ENDED' && (
@@ -204,6 +211,12 @@ export default function EventDetail() {
       )}
       {republish && <ApproveModal event={e} open onClose={() => setRepublish(false)} onDone={() => { ev.reload(); st.reload(); }} />}
       <PublicUrlManager open={urlsOpen} eventId={id} onClose={() => setUrlsOpen(false)} onUpdated={ev.reload} />
+      <AdminCreateEventModal
+        open={editOpen}
+        eventId={id}
+        onClose={() => setEditOpen(false)}
+        onDone={() => { ev.reload(); st.reload(); }}
+      />
     </>
   );
 }

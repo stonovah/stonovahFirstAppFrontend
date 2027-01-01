@@ -2,20 +2,26 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link, useSearchParams } from 'react-router-dom';
-import { FiSearch, FiDownload, FiChevronDown, FiRefreshCw } from 'react-icons/fi';
+import { FiSearch, FiDownload, FiChevronDown, FiRefreshCw, FiPlus, FiEdit } from 'react-icons/fi';
 import { Card, Pill, Btn, PageHeader, Img, Bar, CountUp } from '../ui';
 import { Pagination, Select } from '../ui2';
 import { downloadCsv } from '../adminData';
 import { adminApi } from '../../../api/admin';
 import { apiErrorMessage } from '../../../api/apiClient';
+import { useAuth } from '../../../context/AuthContext';
 import { EVENT_STATUS, moneyK, fmtDate, useDebounced } from '../adminLive';
+import AdminCreateEventModal from './AdminCreateEventModal';
 
 const ALL = Object.keys(EVENT_STATUS);
 const sel = 'bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#FFBF00]';
 
 export default function AllEvents() {
   const [params] = useSearchParams();
+  const { user } = useAuth();
   const [q, setQ] = useState(params.get('q') || '');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editId, setEditId] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [open, setOpen] = useState(false);
   const [staged, setStaged] = useState(ALL);
   const [statuses, setStatuses] = useState(ALL);
@@ -36,7 +42,7 @@ export default function AllEvents() {
       .catch((e) => live && setError(apiErrorMessage(e, 'Could not load events.')))
       .finally(() => live && setLoading(false));
     return () => { live = false; };
-  }, [search, statuses, when, type, page]);
+  }, [search, statuses, when, type, page, reloadKey]);
 
   const { data: rows, meta, counts } = res;
   const total = Object.values(counts).reduce((s, n) => s + n, 0);
@@ -45,10 +51,13 @@ export default function AllEvents() {
   return (
     <>
       <PageHeader eyebrow="MODULE 03" title="All Events Management" desc="Every event across the platform, including events hosted by Stonovah.">
-        <div className="bg-black text-white rounded-xl px-4 py-2 font-mono flex gap-6">
-          <div><span className="text-[9px] text-neutral-500 font-bold block">TOTAL EVENTS</span><b className="text-xl font-sans"><CountUp value={total} /></b></div>
-          <div><span className="text-[9px] text-neutral-500 font-bold block">LIVE NOW</span><b className="text-xl font-sans text-[#FFBF00]">{counts.LIVE || 0}</b></div>
-          <div><span className="text-[9px] text-neutral-500 font-bold block">AWAITING REVIEW</span><b className="text-xl font-sans">{counts.PENDING || 0}</b></div>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="bg-black text-white rounded-xl px-4 py-2 font-mono flex gap-6">
+            <div><span className="text-[9px] text-neutral-500 font-bold block">TOTAL EVENTS</span><b className="text-xl font-sans"><CountUp value={total} /></b></div>
+            <div><span className="text-[9px] text-neutral-500 font-bold block">LIVE NOW</span><b className="text-xl font-sans text-[#FFBF00]">{counts.LIVE || 0}</b></div>
+            <div><span className="text-[9px] text-neutral-500 font-bold block">AWAITING REVIEW</span><b className="text-xl font-sans">{counts.PENDING || 0}</b></div>
+          </div>
+          <Btn onClick={() => { setEditId(null); setModalOpen(true); }}><FiPlus /> Create Event</Btn>
         </div>
       </PageHeader>
 
@@ -104,7 +113,7 @@ export default function AllEvents() {
       <Card index={1} className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs min-w-[980px]">
-            <thead><tr className="text-[9px] text-neutral-500 text-left bg-neutral-950"><th className="p-4">EVENT</th><th>ORGANIZER</th><th>SCHEDULE & VENUE</th><th>PRICING</th><th className="w-44">SOLD / CAPACITY</th><th>SOLD (FACE VALUE)</th><th>STATUS</th></tr></thead>
+            <thead><tr className="text-[9px] text-neutral-500 text-left bg-neutral-950"><th className="p-4">EVENT</th><th>ORGANIZER</th><th>SCHEDULE & VENUE</th><th>PRICING</th><th className="w-44">SOLD / CAPACITY</th><th>SOLD (FACE VALUE)</th><th>STATUS</th><th className="text-right pr-4">ACTIONS</th></tr></thead>
             <tbody>
               {rows.map((e, i) => {
                 const t = e.tierSummary;
@@ -121,6 +130,17 @@ export default function AllEvents() {
                     <td className="pr-4"><div className="flex justify-between text-[10px] mb-1"><span>{t.sold.toLocaleString()} / {t.capacity.toLocaleString()}</span><b>{pct}%</b></div><Bar percent={pct} /></td>
                     <td className="font-bold">{t.maxPrice === 0 ? 'Free' : moneyK(t.soldGross)}</td>
                     <td><Pill tone={st.tone}>{st.label}</Pill></td>
+                    <td className="text-right pr-4">
+                      {e.hostedByStonovah && e.status === 'DRAFT' && user?.id && e.organizerId === user.id && (
+                        <button
+                          type="button"
+                          onClick={() => { setEditId(e.id); setModalOpen(true); }}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-[10px] font-bold text-white/75 hover:border-red-500/50 hover:text-white"
+                        >
+                          <FiEdit /> Edit
+                        </button>
+                      )}
+                    </td>
                   </motion.tr>
                 );
               })}
@@ -134,6 +154,16 @@ export default function AllEvents() {
           <Pagination page={page} pages={meta.pages} onPage={setPage} />
         </div>
       </Card>
+
+      <AdminCreateEventModal
+        open={modalOpen}
+        eventId={editId}
+        onClose={() => setModalOpen(false)}
+        onDone={() => {
+          setQ(''); setStatuses(ALL); setStaged(ALL); setWhen(''); setType(''); setPage(1);
+          setReloadKey((k) => k + 1);
+        }}
+      />
     </>
   );
 }

@@ -1,10 +1,12 @@
 // src/pages/admin/pages/EventsOverview.jsx
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { FiPlus } from 'react-icons/fi';
 import { Card, Pill, Btn, PageHeader, CountUp, Bar } from '../ui';
 import { adminApi } from '../../../api/admin';
 import { useLoad, ErrorLine } from '../adminBits';
 import { EVENT_STATUS, moneyK, ago, fmtDate } from '../adminLive';
+import AdminCreateEventModal from './AdminCreateEventModal';
 
 const KIND = { event: 'green', payout: 'amber', refund: 'amber', organizer: 'grey', settings: 'red' };
 const FLOW = ['DRAFT', 'PENDING', 'LIVE', 'UNPUBLISHED', 'ENDED'];
@@ -13,6 +15,7 @@ export default function EventsOverview() {
   const all = useLoad(() => adminApi.events.list({ limit: 1 }));
   const live = useLoad(() => adminApi.events.list({ status: 'LIVE', limit: 8 }));
   const act = useLoad(() => adminApi.activity());
+  const [createOpen, setCreateOpen] = useState(false);
   const counts = all.data?.counts || {};
   const total = Object.values(counts).reduce((s, n) => s + n, 0);
 
@@ -20,7 +23,8 @@ export default function EventsOverview() {
     <>
       <PageHeader eyebrow="EVENTS CONSOLE" title="Events Overview" desc="Where every event stands, how the live ones are selling, and what the team has done recently.">
         <Link to="/admin/events/pending"><Btn variant="dark">Review queue ({counts.PENDING || 0})</Btn></Link>
-        <Link to="/admin/events"><Btn>All events →</Btn></Link>
+        <Link to="/admin/events"><Btn variant="dark">All events →</Btn></Link>
+        <Btn onClick={() => setCreateOpen(true)}><FiPlus /> Create Event</Btn>
       </PageHeader>
       <ErrorLine>{all.error}</ErrorLine>
 
@@ -56,6 +60,12 @@ export default function EventsOverview() {
           </div>
         </Card>
       </div>
+
+      <AdminCreateEventModal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        onDone={() => { all.reload(); live.reload(); act.reload(); }}
+      />
     </>
   );
 }
